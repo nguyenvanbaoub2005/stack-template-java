@@ -1,0 +1,11 @@
+{
+  "name": "stack-template-java",
+  "private": true,
+  "scripts": {
+    "check": "npm run check:backend && npm run check:frontend",
+    "check:backend": "node scripts/gradlew.mjs check",
+    "check:frontend": "npm --prefix frontend run check",
+    "e2e": "npm --prefix frontend run e2e",
+    "format": "node scripts/gradlew.mjs spotlessApply && npm --prefix frontend run format"
+  }
+}

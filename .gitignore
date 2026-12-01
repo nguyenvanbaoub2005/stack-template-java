@@ -1,0 +1,10 @@
+# 秘密の情報（見本だけを Git に入れる）
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Node
+node_modules/
+
+.DS_Store

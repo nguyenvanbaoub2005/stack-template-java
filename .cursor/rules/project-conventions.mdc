@@ -1,0 +1,74 @@
+---
+description: Conventions for this Spring Boot + JPA + Flyway + Neon backend and Vite + React frontend.
+globs: backend/**,frontend/**
+alwaysApply: false
+---
+
+# Project conventions
+
+## Structure
+
+- `backend/` is the API (Spring Boot 4, Java 25, built with the Gradle Wrapper). `frontend/` is the screens (Vite + React + TypeScript).
+- API routes start with `/api`. The frontend calls them with relative paths (`fetch("/api/...")`); Vite forwards `/api` to the backend (port 8080).
+- Organize the backend by feature under `com.example.app.<feature>`: `<Feature>Controller` (HTTP only), `<Feature>Service` (logic and transactions), `<Feature>Repository` (Spring Data JPA), the entity, and request/response records.
+- Controllers never return entities. Use Java `record`s for request and response bodies, and validate requests with Bean Validation (`@Valid`, `@NotBlank`, `@Size`, ...).
+- Use constructor injection. No field injection with `@Autowired`.
+- Run Gradle only through the wrapper: `./gradlew` (Mac) or `gradlew.bat` (Windows), inside `backend/`. Add dependencies in `build.gradle.kts`.
+
+## Database
+
+- Tables are created only by Flyway migrations in `backend/src/main/resources/db/migration/` (`V<number>__<description>.sql`), following `docs/design.md`. JPA does not create tables (`ddl-auto=validate`).
+- Write the entity to match the migration exactly; the app fails to start if they differ.
+- Flyway applies migrations when the app starts. The development branch gets them when you start the app with `.env`; the test branch gets them when the integration tests run with `.env.test`.
+- Never edit a migration that has already been applied; add a new file with the next number.
+- Date-times are `TIMESTAMP WITH TIME ZONE` in SQL and `OffsetDateTime` (or `Instant`) in Java. Dates are `DATE` in SQL and `LocalDate` in Java. Never use `LocalDateTime`.
+
+## Login (Spring Security, session + CSRF)
+
+- Login is already built with Spring Security: `com.example.app.auth` (`SecurityConfig`, `AuthController`, `AppUserDetailsService`, `User`, `UserRepository`) and the `users` table (`V1__create_users.sql`). Do not build another login and do not change the `User` entity or the `users` table.
+- Every API except `/api/auth/register`, `/api/auth/login`, `/api/csrf` and `/api/health` requires login (configured in `SecurityConfig`). Do not add `permitAll()` for app APIs.
+- In a controller, take `Authentication authentication` as a parameter and look up the user with `users.findByEmail(authentication.getName())` (see `AuthController.me`).
+- App data that belongs to a user has a `user_id` column pointing to `users.id`. Every query filters by the logged-in user's id, so nobody can read or change another user's data.
+- A table whose rows always belong to a parent row the user owns (for example the lines of an order) does not need its own `user_id`: the child entity has a `@ManyToOne` to its parent, and you query it by joining the parent and filtering by the parent's user id (for example `findByIdAndOrderUserId(...)` in Spring Data JPA, or a JPQL `join`). Do not change the `User` entity or the `users` table for this.
+- When a user opens another user's item (or one that does not exist), the API returns 404 and the screen shows 「見つかりません」. Do not return 403.
+- CSRF protection is on (`csrf.spa()`). The frontend must call APIs through `apiFetch` in `frontend/src/api.ts`, which adds the `X-XSRF-TOKEN` header to POST, PUT, PATCH and DELETE.
+- In `@WebMvcTest` tests, add `@Import(SecurityConfig.class)`, mock `UserDetailsService`, use `@WithMockUser` for a logged-in user and `.with(csrf())` for requests that change data.
+
+## Secrets
+
+- Read settings only through `@Value` or configuration classes. Never write a key or connection string in code.
+- Never read, print or edit `backend/.env` or `backend/.env.test`. If a new setting is needed, add it to `.env.example` (and `.env.test.example`) with an empty value, and tell the user.
+- The frontend never talks to OpenAI or the database directly, and never holds a secret.
+
+## AI feature (OpenAI)
+
+- Use `AiClient` (`com.example.app.ai.AiClient`): `client()`, `model()` and `isMock()`. Do not build another `OpenAIClient` and never hard-code a model name.
+- Use the Responses API (`client().responses().create(...)`). Do not use Chat Completions.
+- Put each AI feature in its own service class in `com.example.app.ai` (for example `SummaryService`). Controllers call that service; they do not call OpenAI directly.
+- Keep the prompt text in a `static final String` constant in a `<Feature>Prompts` class next to the service.
+- When the result has fields (categories, lists, scores), use Structured Outputs: pass a Java class with `.text(MyResult.class)` on `ResponseCreateParams.builder()`.
+- When `isMock()` is true, return a fixed result from a `<Feature>Mock` class without calling OpenAI. The E2E test runs with `AI_MOCK=true`.
+- On errors, the controller returns a clear error the screen can show: `OpenAIIoException` (timeouts and network errors) → 504. Every other failure of the AI feature → 502: `OpenAIServiceException` (errors returned by the API), a missing setting such as `OPENAI_MODEL`, and an AI output that breaks the rules of the requirements (empty, too many characters, ...). The AI service wraps a missing setting and an output that breaks the rules in its own exception in `com.example.app.ai` (for example `AiFeatureException`), and the controller maps that to 502. The response body has one fixed Japanese message the screen shows. Log the real error on the server; never send the raw error message to the screen.
+
+## Screens and their look
+
+- Screens switch by URL with React Router (`react-router`): the routes are in `frontend/src/App.tsx` (`BrowserRouter`, `Routes`), and each screen is a file in `frontend/src/pages/`. A screen that needs login is wrapped in `RequireLogin` (in `App.tsx`), which shows the log-in screen when nobody is logged in. Unknown paths show `NotFoundPage` (「見つかりません」). When the API returns 404, the screen returns `<NotFoundPage />`.
+- When an API call returns 401 (the session has expired), the screen goes back to the log-in screen: `apiFetch` calls the callback registered with `onUnauthorized` in `api.ts`, and `App.tsx` registers `setUser(null)`. Always call APIs through `apiFetch`.
+- Build screens from the shared parts in `frontend/src/components/ui.tsx` (`Button`, `LinkButton`, `Card`, `PageHeader`, `Field`, `ErrorText`) and the shared styles and colour variables in `frontend/src/index.css`. Do not add a CSS framework or a UI library, and do not write colours inline (`style={{ color: ... }}`); add a class to `index.css` that uses the variables.
+- Colour roles: `primary` for save and create, `ai` (purple) for anything that calls the AI, `danger` (red) only for delete. Delete always asks first on the same page (はい / いいえ) with the shared `ConfirmDelete` part (`frontend/src/components/ConfirmDelete.tsx`); never use `window.confirm`.
+- `Button` is `type="button"` by default, so a form's submit button needs `type="submit"` (see `AuthForm.tsx`).
+- Buttons, inputs and text links are at least 44px high (the `.btn`, `.input`, `.back-link` and `.text-link` classes already are). Every screen works at 360px wide: one column, no horizontal scrolling.
+- Dates and times are formatted only with the functions in `frontend/src/format.ts` and shown in Japan time: `formatDate` → `2026/11/23` (only for date columns), `formatDateTime` → `2026/11/23 14:30` (for date-times; never `formatDate`). "Today" means today in Japan (`todayInJapan()`, `Asia/Tokyo`), never the server's or the browser's date; on the backend use `LocalDate.now(ZoneId.of("Asia/Tokyo"))`.
+
+## Tests
+
+- Backend unit tests do not touch the database or OpenAI: `@WebMvcTest` with `@MockitoBean` for controllers, plain JUnit for services (mock the AI service). No test may call the real OpenAI API.
+- Backend integration tests are annotated `@Tag("integration")` and `@SpringBootTest`, call the API through `MockMvc`, and use the Neon test branch. They run in `./gradlew integrationTest` (part of `./gradlew check`).
+- Frontend unit tests sit next to the components as `*.test.tsx` and mock `fetch`.
+- The E2E test in `frontend/e2e/` covers the one flow shown in the final presentation. Keep it to that one flow.
+- Format with `./gradlew spotlessApply` (google-java-format) before committing.
+- `npm run check` (at the repository root) must pass before a task is done.
+
+## Dependencies
+
+- Do not add a dependency unless the task needs it. If you add one, say why in the PR body.

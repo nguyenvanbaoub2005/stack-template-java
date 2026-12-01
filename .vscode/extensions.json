@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vscjava.vscode-gradle",
+    "vmware.vscode-boot-dev-pack",
+    "christian-kohler.path-intellisense",
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "ms-playwright.playwright"
+  ]
+}
