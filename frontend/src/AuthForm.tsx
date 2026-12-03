@@ -3,8 +3,14 @@ import { login, register } from "./api";
 import { Button, Card, ErrorText, Field } from "./components/ui";
 
 // 登録とログインのフォーム
-export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+export default function AuthForm({
+  onLoggedIn,
+  initialMode = "login",
+}: {
+  onLoggedIn: () => void;
+  initialMode?: "login" | "signup";
+}) {
+  const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

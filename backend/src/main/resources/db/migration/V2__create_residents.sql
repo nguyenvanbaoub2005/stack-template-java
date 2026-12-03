@@ -1,0 +1,10 @@
+CREATE TABLE residents (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    room VARCHAR(20),
+    care_level INTEGER CHECK (care_level BETWEEN 1 AND 5),
+    notes VARCHAR(200),
+    created_by BIGINT NOT NULL REFERENCES users (id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
