@@ -13,6 +13,9 @@ alwaysApply: false
 - Organize the backend by feature under `com.example.app.<feature>`: `<Feature>Controller` (HTTP only), `<Feature>Service` (logic and transactions), `<Feature>Repository` (Spring Data JPA), the entity, and request/response records.
 - Controllers never return entities. Use Java `record`s for request and response bodies, and validate requests with Bean Validation (`@Valid`, `@NotBlank`, `@Size`, ...).
 - Use constructor injection. No field injection with `@Autowired`.
+- 用語：画面・エラーメッセージ・APIのメッセージ・AIの出力では、**職員**（アプリを使う人、`users`）と**利用者（入居者）**（ケアを受ける人、`residents`）を必ず区別する。職員を「利用者」と呼ばない。利用者を「職員」と呼ばない。コードでは `User` ＝ 職員、`Resident` ＝ 利用者。
+- `shift` は Java の `enum Shift { EARLY, DAY, LATE, NIGHT }` とし、DB には text で保存する。これ以外の値は 400 を返す。`docs/design.md` の文字数・範囲の上限（name 50、room 20、notes 200、content 1000、申し送りの body 800、職員名 100、careLevel 1〜5）は1つの定数クラスにまとめ、`@Size` / `@Min` / `@Max`、マイグレーション（`CHECK` または `VARCHAR(n)`）、AI 出力のチェックのすべてでその定数を使う。入力エラーは 400 で `{ "errors": [{ "field", "message" }] }` の形で返す。
+- 一覧 API は `page`（0始まり）で指定し、1ページ20件、`{ items, page, totalPages, totalItems }` の形で返す。並び順は `docs/design.md` のとおりにする。
 - Run Gradle only through the wrapper: `./gradlew` (Mac) or `gradlew.bat` (Windows), inside `backend/`. Add dependencies in `build.gradle.kts`.
 
 ## Database
@@ -21,6 +24,9 @@ alwaysApply: false
 - Write the entity to match the migration exactly; the app fails to start if they differ.
 - Flyway applies migrations when the app starts. The development branch gets them when you start the app with `.env`; the test branch gets them when the integration tests run with `.env.test`.
 - Never edit a migration that has already been applied; add a new file with the next number.
+- `care_records.resident_id` には `ON DELETE CASCADE` を付ける（利用者を削除すると、その利用者のケア記録も削除される）。`handovers` は `residents`・`care_records` への外部キーを持たない（利用者を削除しても、保存済みの申し送りは残る）。
+- `missingItems` は API では `List<String>`、`handovers.missing_items` には `\n` でつないだ1つの `TEXT` として保存する。変換は Service でだけ行う。`PUT /api/handovers/{id}` が変更するのは `body` と `updated_at` だけで、`missing_items` は変更しない。
+- ケア記録を `date` で絞り込むときの日付は、日本時間（`Asia/Tokyo`）の日付。クエリでは UTC の範囲 `[date 00:00 JST, 翌日 00:00 JST)` に変換して使う。`handovers.handover_date` は `DATE`（`LocalDate`）。
 - Date-times are `TIMESTAMP WITH TIME ZONE` in SQL and `OffsetDateTime` (or `Instant`) in Java. Dates are `DATE` in SQL and `LocalDate` in Java. Never use `LocalDateTime`.
 
 ## Login (Spring Security, session + CSRF)
@@ -28,9 +34,10 @@ alwaysApply: false
 - Login is already built with Spring Security: `com.example.app.auth` (`SecurityConfig`, `AuthController`, `AppUserDetailsService`, `User`, `UserRepository`) and the `users` table (`V1__create_users.sql`). Do not build another login and do not change the `User` entity or the `users` table.
 - Every API except `/api/auth/register`, `/api/auth/login`, `/api/csrf` and `/api/health` requires login (configured in `SecurityConfig`). Do not add `permitAll()` for app APIs.
 - In a controller, take `Authentication authentication` as a parameter and look up the user with `users.findByEmail(authentication.getName())` (see `AuthController.me`).
-- App data that belongs to a user has a `user_id` column pointing to `users.id`. Every query filters by the logged-in user's id, so nobody can read or change another user's data.
+- **このアプリの例外：** `residents`・`care_records`・`handovers` は、施設内の全職員で共有する情報。ログイン中の職員で絞り込まない。他の職員が作った行でも 404 を返さない。`created_by` 列は表示用（`createdByName`）で、作成時にログイン中の職員を入れるだけ。権限の判定には絶対に使わない。以下の「ユーザーごとに分ける」ルールは、1人のユーザーだけのものになるテーブルにだけ当てはめる。
+- App data that belongs to a single user has a `user_id` column pointing to `users.id`. Every query filters by the logged-in user's id, so nobody can read or change another user's data.
 - A table whose rows always belong to a parent row the user owns (for example the lines of an order) does not need its own `user_id`: the child entity has a `@ManyToOne` to its parent, and you query it by joining the parent and filtering by the parent's user id (for example `findByIdAndOrderUserId(...)` in Spring Data JPA, or a JPQL `join`). Do not change the `User` entity or the `users` table for this.
-- When a user opens another user's item (or one that does not exist), the API returns 404 and the screen shows 「見つかりません」. Do not return 403.
+- For user-private data only: when a user opens another user's item (or one that does not exist), the API returns 404 and the screen shows 「見つかりません」. Do not return 403.
 - CSRF protection is on (`csrf.spa()`). The frontend must call APIs through `apiFetch` in `frontend/src/api.ts`, which adds the `X-XSRF-TOKEN` header to POST, PUT, PATCH and DELETE.
 - In `@WebMvcTest` tests, add `@Import(SecurityConfig.class)`, mock `UserDetailsService`, use `@WithMockUser` for a logged-in user and `.with(csrf())` for requests that change data.
 
@@ -49,6 +56,14 @@ alwaysApply: false
 - When the result has fields (categories, lists, scores), use Structured Outputs: pass a Java class with `.text(MyResult.class)` on `ResponseCreateParams.builder()`.
 - When `isMock()` is true, return a fixed result from a `<Feature>Mock` class without calling OpenAI. The E2E test runs with `AI_MOCK=true`.
 - On errors, the controller returns a clear error the screen can show: `OpenAIIoException` (timeouts and network errors) → 504. Every other failure of the AI feature → 502: `OpenAIServiceException` (errors returned by the API), a missing setting such as `OPENAI_MODEL`, and an AI output that breaks the rules of the requirements (empty, too many characters, ...). The AI service wraps a missing setting and an output that breaks the rules in its own exception in `com.example.app.ai` (for example `AiFeatureException`), and the controller maps that to 502. The response body has one fixed Japanese message the screen shows. Log the real error on the server; never send the raw error message to the screen.
+
+### 申し送り機能（Handover）
+
+- `POST /api/handovers/generate` は何も保存しない。`{ body, missingItems }` を返すだけ。保存は、職員が確認・修正した本文を `POST /api/handovers` に送ったときだけ。AI の元の文章は残さない。「破棄」は画面側だけの操作で、API は呼ばない。
+- 選んだ日付・シフトのケア記録が0件のときは、OpenAI を呼ばずに 422（「対象の記録がありません」）を返す。
+- Structured Outputs は `body` と `missingItems`（文字列の配列）の2つに分ける。抜け漏れの指摘を `body` に入れない。`body` が空、800文字超、または形式が不正なときは AI の失敗として扱う（`AiFeatureException` → 502）。`missingItems` は800文字に含めない。
+- `HandoverPrompts` には次を書く：固定5項目（食事・水分・排泄・睡眠・服薬）、見出しの順「■ 緊急性が高い → ■ 重要 → ■ 変化・その他」、事実と所感（■ 所感）を分けること、要観察を示すこと、曖昧な表現は曖昧なまま扱い「食事量を確認してください」のような確認依頼を書くこと、記録にない数字・事実・原因・診断・所感を足さないこと、書かれていない項目に「問題なし」と補わず抜け漏れとして指摘すること。`HandoverMock` は `docs/requirements.md` の出力例を返す。
+- 入力するのは架空のデータだけ。画面に「実在の利用者の情報は入力せず、架空のデータだけを入力してください」という注意書きを出す。
 
 ## Screens and their look
 
