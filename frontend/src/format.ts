@@ -27,3 +27,22 @@ export function formatDateTime(iso: string): string {
 export function todayInJapan(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
 }
+
+// 日本時間の今の日時を datetime-local 入力欄の形（"2026-11-23T14:30"）で返す
+export function nowInJapanInput(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .format(now)
+    .replace(" ", "T");
+}
+
+// datetime-local の値（日本時間）→ API に送る UTC の日時
+export function japanInputToIso(value: string): string {
+  return new Date(`${value}:00+09:00`).toISOString();
+}

@@ -63,3 +63,98 @@ export async function fetchMe(): Promise<User | null> {
   if (!response.ok) return null;
   return (await response.json()) as User;
 }
+
+export type Shift = "EARLY" | "DAY" | "LATE" | "NIGHT";
+export const SHIFT_LABELS: Record<Shift, string> = {
+  EARLY: "早番",
+  DAY: "日勤",
+  LATE: "遅番",
+  NIGHT: "夜勤",
+};
+export const SHIFTS = Object.keys(SHIFT_LABELS) as Shift[];
+
+export const FICTION_NOTICE = "実在の利用者の情報は入力せず、架空のデータだけを入力してください";
+
+export type Page<T> = { items: T[]; page: number; totalPages: number; totalItems: number };
+
+export type Resident = {
+  id: number;
+  name: string;
+  room: string | null;
+  careLevel: number | null;
+  notes: string | null;
+};
+export type ResidentOption = { id: number; name: string; room: string | null };
+export type ResidentInput = {
+  name: string;
+  room: string;
+  careLevel: number | null;
+  notes: string;
+};
+
+export type CareRecord = {
+  id: number;
+  residentId: number;
+  residentName: string;
+  recordedAt: string;
+  shift: Shift;
+  content: string;
+  createdByName: string;
+};
+export type CareRecordInput = {
+  residentId: number | null;
+  recordedAt: string;
+  shift: Shift;
+  content: string;
+};
+
+// 項目ごとのエラー（field → message）
+export type FieldErrors = Record<string, string>;
+export type SaveResult<T> = { ok: true; value: T } | { ok: false; errors: FieldErrors };
+
+async function toSaveResult<T>(response: Response): Promise<SaveResult<T>> {
+  if (response.ok) return { ok: true, value: (await response.json()) as T };
+  const errors: FieldErrors = {};
+  try {
+    const data = (await response.json()) as { errors?: { field: string; message: string }[] };
+    for (const e of data.errors ?? []) errors[e.field] ??= e.message;
+  } catch {
+    // 本文が無いときは下の既定のメッセージを使う
+  }
+  if (Object.keys(errors).length === 0)
+    errors.form = "保存できませんでした。もう一度お試しください。";
+  return { ok: false, errors };
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await apiFetch(path);
+  if (!response.ok) throw new Error(`GET ${path} failed: ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export function fetchResidents(page: number): Promise<Page<Resident>> {
+  return getJson(`/api/residents?page=${page}`);
+}
+
+export function fetchAllResidents(): Promise<ResidentOption[]> {
+  return getJson("/api/residents/all");
+}
+
+export async function createResident(input: ResidentInput): Promise<SaveResult<Resident>> {
+  return toSaveResult(await postJson("/api/residents", input));
+}
+
+export function fetchCareRecords(
+  page: number,
+  date: string,
+  shift: Shift | "",
+): Promise<Page<CareRecord>> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (date) params.set("date", date);
+  if (shift) params.set("shift", shift);
+  return getJson(`/api/care-records?${params.toString()}`);
+}
+
+export async function createCareRecord(input: CareRecordInput): Promise<SaveResult<CareRecord>> {
+  return toSaveResult(await postJson("/api/care-records", input));
+}

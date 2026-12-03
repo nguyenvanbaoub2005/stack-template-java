@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router";
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router";
 import AuthForm from "./AuthForm";
 import { fetchMe, logout, onUnauthorized, type User } from "./api";
 import { Button } from "./components/ui";
+import CareRecordsPage from "./pages/CareRecordsPage";
 import HomePage from "./pages/HomePage";
+import ResidentsPage from "./pages/ResidentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { SessionContext, useSession } from "./session";
 
@@ -12,6 +14,12 @@ function RequireLogin({ children }: { children: ReactNode }) {
   const { user, setUser } = useSession();
   if (!user) return <AuthForm onLoggedIn={async () => setUser(await fetchMe())} />;
   return <>{children}</>;
+}
+
+function GuestOnly({ mode }: { mode: "login" | "signup" }) {
+  const { user, setUser } = useSession();
+  if (user) return <Navigate to="/residents" replace />;
+  return <AuthForm initialMode={mode} onLoggedIn={async () => setUser(await fetchMe())} />;
 }
 
 function Header() {
@@ -42,6 +50,14 @@ function Header() {
           </>
         )}
       </div>
+      {user && (
+        <nav className="nav-menu" aria-label="メニュー">
+          <Link to="/residents">利用者一覧</Link>
+          <Link to="/care-records">ケア記録</Link>
+          <Link to="/handovers/new">申し送り作成</Link>
+          <Link to="/handovers">申し送り履歴</Link>
+        </nav>
+      )}
     </header>
   );
 }
@@ -80,6 +96,10 @@ export default function App() {
         <Header />
         <main>
           <Routes>
+            <Route path="/login" element={<GuestOnly mode="login" />} />
+            <Route path="/register" element={<GuestOnly mode="signup" />} />
+            <Route path="/residents" element={page(<ResidentsPage />)} />
+            <Route path="/care-records" element={page(<CareRecordsPage />)} />
             <Route path="/" element={page(<HomePage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
