@@ -418,3 +418,8 @@ textarea.input {
   min-height: 120px;
   resize: vertical;
 }
+
+.handover-body {
+  min-height: 320px;
+  white-space: pre-wrap;
+}

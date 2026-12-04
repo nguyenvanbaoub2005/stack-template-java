@@ -1,0 +1,142 @@
+package com.example.app;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.app.ai.HandoverAiService;
+import com.example.app.ai.HandoverResult;
+import com.example.app.auth.User;
+import com.example.app.auth.UserRepository;
+import com.example.app.handover.HandoverRepository;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@Tag("integration")
+@SpringBootTest
+@AutoConfigureMockMvc
+class HandoverIntegrationTest {
+
+  @Autowired private MockMvc mockMvc;
+  @Autowired private UserRepository users;
+  @Autowired private HandoverRepository handovers;
+  @MockitoBean private HandoverAiService ai;
+
+  private void ensureUser() {
+    if (!users.existsByEmail("handover-it@example.com")) {
+      users.save(new User("申し送り職員", "handover-it@example.com", "hash"));
+    }
+  }
+
+  private String createResident() throws Exception {
+    String name = ("申送" + UUID.randomUUID()).substring(0, 20);
+    String res =
+        mockMvc
+            .perform(
+                post("/api/residents")
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"" + name + "\",\"room\":\"201号室\",\"careLevel\":3}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return res.replaceAll(".*\"id\":(\\d+).*", "$1");
+  }
+
+  @Test
+  @WithMockUser(username = "handover-it@example.com")
+  void 記録があるとAIの結果を返し保存はせず_保存すると本文と指摘が残る() throws Exception {
+    ensureUser();
+    String residentId = createResident();
+    // 2031-03-04 のデータ（ほかのテストと重ならない日付）。夜勤の記録だけを入れる
+    mockMvc
+        .perform(
+            post("/api/care-records")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"residentId\":"
+                        + residentId
+                        + ",\"recordedAt\":\"2031-03-04T03:00:00Z\",\"shift\":\"NIGHT\",\"content\":\"夜中に1回起きた\"}"))
+        .andExpect(status().isCreated());
+    when(ai.generate(anyString()))
+        .thenReturn(new HandoverResult("AIの本文", List.of("A：睡眠の記録がありません。")));
+    long before = handovers.count();
+
+    mockMvc
+        .perform(
+            post("/api/handovers/generate")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2031-03-04\",\"shift\":\"NIGHT\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.body").value("AIの本文"))
+        .andExpect(jsonPath("$.missingItems[0]").value("A：睡眠の記録がありません。"));
+    ArgumentCaptor<String> input = ArgumentCaptor.forClass(String.class);
+    verify(ai).generate(input.capture());
+    org.assertj.core.api.Assertions.assertThat(input.getValue()).contains("夜中に1回起きた");
+    org.assertj.core.api.Assertions.assertThat(handovers.count()).isEqualTo(before);
+
+    mockMvc
+        .perform(
+            post("/api/handovers")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"date\":\"2031-03-04\",\"shift\":\"NIGHT\",\"body\":\"直した本文\",\"missingItems\":[\"A：睡眠の記録がありません。\",\"B：抜け漏れはありません。\"]}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.body").value("直した本文"))
+        .andExpect(jsonPath("$.createdByName").value("申し送り職員"))
+        .andExpect(jsonPath("$.missingItems[1]").value("B：抜け漏れはありません。"));
+    org.assertj.core.api.Assertions.assertThat(handovers.count()).isEqualTo(before + 1);
+  }
+
+  @Test
+  @WithMockUser(username = "handover-it@example.com")
+  void 記録がないときはAIを呼ばず422() throws Exception {
+    ensureUser();
+    mockMvc
+        .perform(
+            post("/api/handovers/generate")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2001-01-01\",\"shift\":\"EARLY\"}"))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.message").value("対象の記録がありません"));
+    verify(ai, never()).generate(anyString());
+  }
+
+  @Test
+  @WithMockUser(username = "handover-it@example.com")
+  void 本文が801文字だと400で保存されない() throws Exception {
+    ensureUser();
+    long before = handovers.count();
+    mockMvc
+        .perform(
+            post("/api/handovers")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"date\":\"2031-03-04\",\"shift\":\"DAY\",\"body\":\""
+                        + "あ".repeat(801)
+                        + "\"}"))
+        .andExpect(status().isBadRequest());
+    org.assertj.core.api.Assertions.assertThat(handovers.count()).isEqualTo(before);
+  }
+}

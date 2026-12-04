@@ -1,0 +1,133 @@
+package com.example.app.handover;
+
+import com.example.app.ai.HandoverAiService;
+import com.example.app.ai.HandoverResult;
+import com.example.app.auth.User;
+import com.example.app.carerecord.CareRecord;
+import com.example.app.carerecord.CareRecordRepository;
+import com.example.app.common.Shift;
+import com.example.app.resident.Resident;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class HandoverService {
+
+  private static final ZoneId JST = ZoneId.of("Asia/Tokyo");
+  private static final DateTimeFormatter DATE_FORMAT =
+      DateTimeFormatter.ofPattern("yyyy年M月d日（E）", Locale.JAPANESE);
+
+  private final HandoverRepository handovers;
+  private final CareRecordRepository records;
+  private final HandoverAiService ai;
+
+  public HandoverService(
+      HandoverRepository handovers, CareRecordRepository records, HandoverAiService ai) {
+    this.handovers = handovers;
+    this.records = records;
+    this.ai = ai;
+  }
+
+  /** 選んだ日付・シフトのケア記録から、申し送り文と指摘を作る。何も保存しない。記録が0件なら AI を呼ばない。 */
+  public HandoverGenerateResponse generate(LocalDate date, Shift shift) {
+    List<CareRecord> found =
+        records.findForHandover(
+            date.atStartOfDay(JST).toOffsetDateTime(),
+            date.plusDays(1).atStartOfDay(JST).toOffsetDateTime(),
+            shift);
+    if (found.isEmpty()) {
+      throw new NoCareRecordsException();
+    }
+    HandoverResult result = ai.generate(toInputText(date, shift, found));
+    return new HandoverGenerateResponse(result.body(), result.missingItems());
+  }
+
+  @Transactional
+  public HandoverResponse create(HandoverRequest request, User user) {
+    Handover saved =
+        handovers.save(
+            new Handover(
+                request.date(),
+                request.shift(),
+                request.body(),
+                joinMissingItems(request.missingItems()),
+                user));
+    return toResponse(saved);
+  }
+
+  static String toInputText(LocalDate date, Shift shift, List<CareRecord> found) {
+    Map<Resident, List<CareRecord>> byResident = new LinkedHashMap<>();
+    for (CareRecord r : found) {
+      byResident.computeIfAbsent(r.getResident(), k -> new ArrayList<>()).add(r);
+    }
+    StringBuilder sb = new StringBuilder();
+    sb.append("対象：").append(DATE_FORMAT.format(date)).append(shiftLabel(shift)).append("\n\n");
+    for (List<CareRecord> group : byResident.values()) {
+      Resident resident = group.get(0).getResident();
+      sb.append("【").append(resident.getName()).append("さん（仮名）");
+      if (resident.getRoom() != null && !resident.getRoom().isBlank()) {
+        sb.append("／").append(resident.getRoom());
+      }
+      if (resident.getCareLevel() != null) {
+        sb.append("／要介護").append(resident.getCareLevel());
+      }
+      sb.append("】\n");
+      for (CareRecord r : group) {
+        sb.append(r.getContent()).append("\n");
+      }
+      sb.append("\n");
+    }
+    return sb.toString();
+  }
+
+  static String shiftLabel(Shift shift) {
+    return switch (shift) {
+      case EARLY -> "早番";
+      case DAY -> "日勤";
+      case LATE -> "遅番";
+      case NIGHT -> "夜勤";
+    };
+  }
+
+  /** 指摘の一覧を、1行1件にして改行でつなぐ。1件の中の改行は空白にする。空なら null。 */
+  static String joinMissingItems(List<String> items) {
+    if (items == null) {
+      return null;
+    }
+    List<String> lines =
+        items.stream()
+            .filter(s -> s != null)
+            .map(s -> s.replaceAll("\\s*[\\r\\n]+\\s*", " ").strip())
+            .filter(s -> !s.isEmpty())
+            .toList();
+    return lines.isEmpty() ? null : String.join("\n", lines);
+  }
+
+  static List<String> splitMissingItems(String stored) {
+    if (stored == null || stored.isBlank()) {
+      return List.of();
+    }
+    return Arrays.asList(stored.split("\n"));
+  }
+
+  private static HandoverResponse toResponse(Handover h) {
+    return new HandoverResponse(
+        h.getId(),
+        h.getHandoverDate(),
+        h.getShift(),
+        h.getBody(),
+        splitMissingItems(h.getMissingItems()),
+        h.getCreatedBy().getName(),
+        h.getCreatedAt(),
+        h.getUpdatedAt());
+  }
+}
