@@ -64,7 +64,7 @@ class HandoverIntegrationTest {
   void 記録があるとAIの結果を返し保存はせず_保存すると本文と指摘が残る() throws Exception {
     ensureUser();
     String residentId = createResident();
-    // 2031-03-04 のデータ（ほかのテストと重ならない日付）。夜勤の記録だけを入れる
+    // 2002-03-04 のデータ（ほかのテストと重ならない日付）。夜勤の記録だけを入れる
     mockMvc
         .perform(
             post("/api/care-records")
@@ -73,7 +73,7 @@ class HandoverIntegrationTest {
                 .content(
                     "{\"residentId\":"
                         + residentId
-                        + ",\"recordedAt\":\"2031-03-04T03:00:00Z\",\"shift\":\"NIGHT\",\"content\":\"夜中に1回起きた\"}"))
+                        + ",\"recordedAt\":\"2002-03-04T03:00:00Z\",\"shift\":\"NIGHT\",\"content\":\"夜中に1回起きた\"}"))
         .andExpect(status().isCreated());
     when(ai.generate(anyString()))
         .thenReturn(new HandoverResult("AIの本文", List.of("A：睡眠の記録がありません。")));
@@ -84,7 +84,7 @@ class HandoverIntegrationTest {
             post("/api/handovers/generate")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"date\":\"2031-03-04\",\"shift\":\"NIGHT\"}"))
+                .content("{\"date\":\"2002-03-04\",\"shift\":\"NIGHT\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.body").value("AIの本文"))
         .andExpect(jsonPath("$.missingItems[0]").value("A：睡眠の記録がありません。"));
@@ -99,7 +99,7 @@ class HandoverIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"date\":\"2031-03-04\",\"shift\":\"NIGHT\",\"body\":\"直した本文\",\"missingItems\":[\"A：睡眠の記録がありません。\",\"B：抜け漏れはありません。\"]}"))
+                    "{\"date\":\"2002-03-04\",\"shift\":\"NIGHT\",\"body\":\"直した本文\",\"missingItems\":[\"A：睡眠の記録がありません。\",\"B：抜け漏れはありません。\"]}"))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.body").value("直した本文"))
         .andExpect(jsonPath("$.createdByName").value("申し送り職員"))
@@ -133,7 +133,7 @@ class HandoverIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"date\":\"2031-03-04\",\"shift\":\"DAY\",\"body\":\""
+                    "{\"date\":\"2002-03-04\",\"shift\":\"DAY\",\"body\":\""
                         + "あ".repeat(801)
                         + "\"}"))
         .andExpect(status().isBadRequest());
