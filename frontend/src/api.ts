@@ -158,3 +158,49 @@ export function fetchCareRecords(
 export async function createCareRecord(input: CareRecordInput): Promise<SaveResult<CareRecord>> {
   return toSaveResult(await postJson("/api/care-records", input));
 }
+
+export type HandoverDraft = { body: string; missingItems: string[] };
+export type HandoverInput = {
+  date: string;
+  shift: Shift;
+  body: string;
+  missingItems: string[];
+};
+export type Handover = {
+  id: number;
+  date: string;
+  shift: Shift;
+  body: string;
+  missingItems: string[];
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GenerateResult = { ok: true; value: HandoverDraft } | { ok: false; message: string };
+
+// AI を呼ぶ API。何も保存しない。失敗したときは、API が返したメッセージ（なければ既定の文）を返す
+export async function generateHandover(date: string, shift: Shift): Promise<GenerateResult> {
+  const fallback = "申し送りを作れませんでした。もう一度お試しください。";
+  try {
+    const response = await postJson("/api/handovers/generate", { date, shift });
+    if (response.ok) return { ok: true, value: (await response.json()) as HandoverDraft };
+    let message = fallback;
+    try {
+      const data = (await response.json()) as {
+        message?: string;
+        errors?: { message: string }[];
+      };
+      message = data.message ?? data.errors?.[0]?.message ?? fallback;
+    } catch {
+      // 本文が無いときは既定の文を使う
+    }
+    return { ok: false, message };
+  } catch {
+    return { ok: false, message: fallback };
+  }
+}
+
+export async function createHandover(input: HandoverInput): Promise<SaveResult<Handover>> {
+  return toSaveResult(await postJson("/api/handovers", input));
+}

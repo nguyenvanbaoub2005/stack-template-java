@@ -4,6 +4,7 @@ import AuthForm from "./AuthForm";
 import { fetchMe, logout, onUnauthorized, type User } from "./api";
 import { Button } from "./components/ui";
 import CareRecordsPage from "./pages/CareRecordsPage";
+import HandoverNewPage from "./pages/HandoverNewPage";
 import HomePage from "./pages/HomePage";
 import ResidentsPage from "./pages/ResidentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="/register" element={<GuestOnly mode="signup" />} />
             <Route path="/residents" element={page(<ResidentsPage />)} />
             <Route path="/care-records" element={page(<CareRecordsPage />)} />
+            <Route path="/handovers/new" element={page(<HandoverNewPage />)} />
             <Route path="/" element={page(<HomePage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
