@@ -4,8 +4,9 @@ import { expect, test } from "@playwright/test";
 test("登録すると、名前が出て、ログアウトできる", async ({ page }) => {
   const stamp = Date.now();
   const email = `e2e-${stamp}@example.com`;
-  // テスト用の DB には前の実行のデータが残るので、名前と記録は毎回変える
-  const residentName = `E2Eテスト${stamp}`;
+  // テスト用の DB には前の実行のデータが残り、一覧は1ページ20件なので、登録したものが毎回1ページ目に出るようにする。
+  // 利用者は氏名の順なので、実行のたびに小さくなる数字を付けて先頭にする。ケア記録は新しい順なので、遠い未来の日時にする
+  const residentName = `!E2E${String(10 ** 13 - stamp)}`;
   const recordText = `E2Eテスト：昼食を全量食べた（${stamp}）`;
 
   await page.goto("/");
@@ -30,11 +31,12 @@ test("登録すると、名前が出て、ログアウトできる", async ({ pa
     .getByLabel("利用者", { exact: true })
     .selectOption({ label: `${residentName}（201号室）` });
   await page.getByLabel("シフト", { exact: true }).selectOption("DAY");
+  await page.getByLabel("日時（日本時間）").fill("2099-12-31T12:00");
   await page.getByLabel("記録テキスト").fill(recordText);
   await page.getByRole("button", { name: "登録する" }).click();
   await expect(page.getByText(recordText)).toBeVisible();
   await expect(
-    page.getByText(new RegExp(`${residentName}　\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}`)),
+    page.getByText(new RegExp(`${residentName}\\s\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}`)),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "ログアウト" }).click();
