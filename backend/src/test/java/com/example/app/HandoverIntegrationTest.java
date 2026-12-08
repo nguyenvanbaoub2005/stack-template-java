@@ -5,6 +5,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -138,5 +140,44 @@ class HandoverIntegrationTest {
                         + "\"}"))
         .andExpect(status().isBadRequest());
     org.assertj.core.api.Assertions.assertThat(handovers.count()).isEqualTo(before);
+  }
+
+  private void ensureOtherUser() {
+    if (!users.existsByEmail("handover-it-other@example.com")) {
+      users.save(new User("別の職員", "handover-it-other@example.com", "hash"));
+    }
+  }
+
+  @Test
+  void 別の職員が保存した申し送りも履歴と詳細で見られ_無いidは404() throws Exception {
+    ensureUser();
+    ensureOtherUser();
+    String res =
+        mockMvc
+            .perform(
+                post("/api/handovers")
+                    .with(SecurityMockMvcRequestPostProcessors.user("handover-it@example.com"))
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"date\":\"2099-01-01\",\"shift\":\"DAY\",\"body\":\"履歴の本文\",\"missingItems\":[\"指摘A\"]}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String id = res.replaceAll(".*\"id\":(\\d+).*", "$1");
+
+    var other = SecurityMockMvcRequestPostProcessors.user("handover-it-other@example.com");
+    mockMvc
+        .perform(get("/api/handovers").with(other))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].id").value(Long.parseLong(id)))
+        .andExpect(jsonPath("$.items[0].createdByName").value("申し送り職員"));
+    mockMvc
+        .perform(get("/api/handovers/" + id).with(other))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.body").value("履歴の本文"))
+        .andExpect(jsonPath("$.missingItems[0]").value("指摘A"));
+    mockMvc.perform(get("/api/handovers/999999999").with(other)).andExpect(status().isNotFound());
   }
 }

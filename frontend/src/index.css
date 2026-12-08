@@ -423,3 +423,9 @@ textarea.input {
   min-height: 320px;
   white-space: pre-wrap;
 }
+
+.handover-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -4,6 +4,8 @@ import AuthForm from "./AuthForm";
 import { fetchMe, logout, onUnauthorized, type User } from "./api";
 import { Button } from "./components/ui";
 import CareRecordsPage from "./pages/CareRecordsPage";
+import HandoverDetailPage from "./pages/HandoverDetailPage";
+import HandoverListPage from "./pages/HandoverListPage";
 import HandoverNewPage from "./pages/HandoverNewPage";
 import HomePage from "./pages/HomePage";
 import ResidentsPage from "./pages/ResidentsPage";
@@ -102,6 +104,8 @@ export default function App() {
             <Route path="/residents" element={page(<ResidentsPage />)} />
             <Route path="/care-records" element={page(<CareRecordsPage />)} />
             <Route path="/handovers/new" element={page(<HandoverNewPage />)} />
+            <Route path="/handovers" element={page(<HandoverListPage />)} />
+            <Route path="/handovers/:id" element={page(<HandoverDetailPage />)} />
             <Route path="/" element={page(<HomePage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
