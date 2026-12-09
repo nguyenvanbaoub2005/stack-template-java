@@ -62,6 +62,14 @@ public class CareRecord {
     this.updatedAt = this.createdAt;
   }
 
+  public void update(Resident resident, OffsetDateTime recordedAt, Shift shift, String content) {
+    this.resident = resident;
+    this.recordedAt = recordedAt;
+    this.shift = shift;
+    this.content = content;
+    this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+  }
+
   public Long getId() {
     return id;
   }

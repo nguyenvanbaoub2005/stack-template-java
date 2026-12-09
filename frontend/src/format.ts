@@ -46,3 +46,8 @@ export function nowInJapanInput(now: Date = new Date()): string {
 export function japanInputToIso(value: string): string {
   return new Date(`${value}:00+09:00`).toISOString();
 }
+
+// API の日時（UTC）→ datetime-local 入力欄の形の日本時間（"2026-11-23T14:30"）。編集フォームの初期値に使う
+export function isoToJapanInput(iso: string): string {
+  return nowInJapanInput(new Date(iso));
+}

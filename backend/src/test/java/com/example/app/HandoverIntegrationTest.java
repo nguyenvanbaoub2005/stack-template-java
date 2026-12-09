@@ -234,4 +234,66 @@ class HandoverIntegrationTest {
         .perform(delete("/api/handovers/" + id).with(other).with(csrf()))
         .andExpect(status().isNotFound());
   }
+
+  @Test
+  @WithMockUser(username = "handover-it@example.com")
+  void ケア記録を編集と削除したあとの申し送り作成に変更が反映される() throws Exception {
+    ensureUser();
+    String residentId = createResident();
+    String created =
+        mockMvc
+            .perform(
+                post("/api/care-records")
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"residentId\":"
+                            + residentId
+                            + ",\"recordedAt\":\"2031-03-06T03:00:00Z\",\"shift\":\"NIGHT\",\"content\":\"編集前の記録\"}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String recordId = created.replaceAll(".*\"id\":(\\d+).*", "$1");
+    when(ai.generate(anyString())).thenReturn(new HandoverResult("本文", List.of()));
+    String generate = "{\"date\":\"2031-03-06\",\"shift\":\"NIGHT\"}";
+
+    mockMvc
+        .perform(
+            put("/api/care-records/" + recordId)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"residentId\":"
+                        + residentId
+                        + ",\"recordedAt\":\"2031-03-06T03:00:00Z\",\"shift\":\"NIGHT\",\"content\":\"編集後の記録\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content").value("編集後の記録"));
+    mockMvc
+        .perform(
+            post("/api/handovers/generate")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(generate))
+        .andExpect(status().isOk());
+    ArgumentCaptor<String> input = ArgumentCaptor.forClass(String.class);
+    verify(ai).generate(input.capture());
+    org.assertj.core.api.Assertions.assertThat(input.getValue())
+        .contains("編集後の記録")
+        .doesNotContain("編集前の記録");
+
+    mockMvc
+        .perform(delete("/api/care-records/" + recordId).with(csrf()))
+        .andExpect(status().isNoContent());
+    mockMvc
+        .perform(
+            post("/api/handovers/generate")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(generate))
+        .andExpect(status().isUnprocessableEntity());
+    mockMvc
+        .perform(delete("/api/care-records/" + recordId).with(csrf()))
+        .andExpect(status().isNotFound());
+  }
 }
