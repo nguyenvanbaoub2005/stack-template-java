@@ -49,6 +49,14 @@ public class Resident {
     this.updatedAt = this.createdAt;
   }
 
+  public void update(String name, String room, Integer careLevel, String notes) {
+    this.name = name;
+    this.room = room;
+    this.careLevel = careLevel;
+    this.notes = notes;
+    this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+  }
+
   public Long getId() {
     return id;
   }

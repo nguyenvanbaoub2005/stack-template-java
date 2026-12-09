@@ -3,6 +3,7 @@ package com.example.app.resident;
 import com.example.app.common.Limits;
 import com.example.app.common.PageResponse;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,31 @@ public class ResidentService {
                 blankToNull(request.notes()),
                 userId));
     return ResidentResponse.from(saved);
+  }
+
+  @Transactional
+  public Optional<ResidentResponse> update(Long id, ResidentRequest request) {
+    return residents
+        .findById(id)
+        .map(
+            r -> {
+              r.update(
+                  request.name(),
+                  blankToNull(request.room()),
+                  request.careLevel(),
+                  blankToNull(request.notes()));
+              return ResidentResponse.from(residents.saveAndFlush(r));
+            });
+  }
+
+  /** 削除できたら true。無ければ false。ケア記録は DB の ON DELETE CASCADE で一緒に消える。 */
+  @Transactional
+  public boolean delete(Long id) {
+    if (!residents.existsById(id)) {
+      return false;
+    }
+    residents.deleteById(id);
+    return true;
   }
 
   private static String blankToNull(String s) {

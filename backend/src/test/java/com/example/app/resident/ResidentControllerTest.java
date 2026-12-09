@@ -5,8 +5,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -95,5 +97,50 @@ class ResidentControllerTest {
                 .content("{\"name\":\"さとう\",\"room\":\"201\",\"careLevel\":3,\"notes\":\"memo\"}"))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").value(1));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions update(long id, String json)
+      throws Exception {
+    return mockMvc.perform(
+        put("/api/residents/" + id)
+            .with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json));
+  }
+
+  @Test
+  void 編集と削除はログインしていないと401() throws Exception {
+    update(1, "{\"name\":\"さとう\"}").andExpect(status().isUnauthorized());
+    mockMvc.perform(delete("/api/residents/1").with(csrf())).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 編集すると200() throws Exception {
+    when(service.update(any(), any()))
+        .thenReturn(Optional.of(new ResidentResponse(1L, "さとう 花子", "201号室", 3, null)));
+    update(1, "{\"name\":\"さとう 花子\",\"room\":\"201号室\",\"careLevel\":3}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("さとう 花子"));
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 編集で氏名が空か51文字だと400_無いidは404() throws Exception {
+    update(1, "{\"name\":\"\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("name"));
+    update(1, "{\"name\":\"" + "あ".repeat(51) + "\"}").andExpect(status().isBadRequest());
+    when(service.update(any(), any())).thenReturn(Optional.empty());
+    update(2, "{\"name\":\"さとう\"}").andExpect(status().isNotFound());
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 削除すると204_無いidは404() throws Exception {
+    when(service.delete(1L)).thenReturn(true);
+    when(service.delete(2L)).thenReturn(false);
+    mockMvc.perform(delete("/api/residents/1").with(csrf())).andExpect(status().isNoContent());
+    mockMvc.perform(delete("/api/residents/2").with(csrf())).andExpect(status().isNotFound());
   }
 }

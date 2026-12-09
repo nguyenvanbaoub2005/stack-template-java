@@ -263,3 +263,24 @@ export async function deleteCareRecord(id: number): Promise<void> {
     throw new Error(`DELETE /api/care-records/${id} failed: ${response.status}`);
   }
 }
+
+export async function updateResident(
+  id: number,
+  input: ResidentInput,
+): Promise<SaveResult<Resident>> {
+  return toSaveResult(
+    await apiFetch(`/api/residents/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+// 削除。失敗したときは例外を投げる（ConfirmDelete がエラーを出す）。すでに無い（404）ときは成功とみなす
+export async function deleteResident(id: number): Promise<void> {
+  const response = await apiFetch(`/api/residents/${id}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`DELETE /api/residents/${id} failed: ${response.status}`);
+  }
+}

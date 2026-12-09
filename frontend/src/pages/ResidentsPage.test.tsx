@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ResidentsPage from "./ResidentsPage";
@@ -51,5 +51,79 @@ describe("ResidentsPage", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "登録する" }));
     expect(await screen.findByText("氏名を入力してください。")).toBeInTheDocument();
+  });
+
+  const resident = { id: 1, name: "さとう", room: "201号室", careLevel: 3, notes: "むせやすい" };
+  const page = (items: unknown[]) => ({ items, page: 0, totalPages: 1, totalItems: items.length });
+
+  function setup(handler: (path: string, init?: RequestInit) => unknown) {
+    const fetchMock = vi.fn((path: string, init?: RequestInit) =>
+      Promise.resolve(handler(path, init)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    document.cookie = "XSRF-TOKEN=t";
+    render(
+      <MemoryRouter>
+        <ResidentsPage />
+      </MemoryRouter>,
+    );
+    return fetchMock;
+  }
+
+  it("編集ボタンで現在の値が入り、保存すると PUT で送って一覧に反映される", async () => {
+    let current = resident;
+    const fetchMock = setup((_path, init) => {
+      if (init?.method === "PUT") {
+        current = { ...resident, name: "さとう 花子", careLevel: 4 };
+        return json(200, current);
+      }
+      return json(200, page([current]));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    expect(screen.getByLabelText("氏名（仮名）")).toHaveValue("さとう");
+    expect(screen.getByLabelText(/居室/)).toHaveValue("201号室");
+    expect(screen.getByLabelText(/要介護度/)).toHaveValue("3");
+    fireEvent.change(screen.getByLabelText("氏名（仮名）"), { target: { value: "さとう 花子" } });
+    fireEvent.change(screen.getByLabelText(/要介護度/), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    expect(await screen.findByText("さとう 花子", { selector: "div" })).toBeInTheDocument();
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(put?.[0]).toBe("/api/residents/1");
+    expect(JSON.parse(put?.[1]?.body as string)).toMatchObject({
+      name: "さとう 花子",
+      careLevel: 4,
+    });
+  });
+
+  it("編集で氏名が空だと、保存されずエラーが出る", async () => {
+    setup((_path, init) =>
+      init?.method === "PUT"
+        ? json(400, { errors: [{ field: "name", message: "氏名を入力してください。" }] })
+        : json(200, page([resident])),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    fireEvent.change(screen.getByLabelText("氏名（仮名）"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    expect(await screen.findByText("氏名を入力してください。")).toBeInTheDocument();
+  });
+
+  it("削除の確認にケア記録も消える旨が出て、「はい」のときだけ削除する", async () => {
+    let items = [resident];
+    const fetchMock = setup((_path, init) => {
+      if (init?.method === "DELETE") {
+        items = [];
+        return json(204, undefined);
+      }
+      return json(200, page(items));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
+    expect(screen.getByText(/ケア記録も一緒に削除されます/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "いいえ" }));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    fireEvent.click(screen.getByRole("button", { name: "はい" }));
+    await waitFor(() => expect(screen.getByText("利用者がいません。")).toBeInTheDocument());
+    const del = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
+    expect(del?.[0]).toBe("/api/residents/1");
   });
 });
