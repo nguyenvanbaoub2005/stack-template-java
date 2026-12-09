@@ -87,6 +87,28 @@ public class HandoverService {
     return handovers.findById(id).map(HandoverService::toResponse);
   }
 
+  /** 本文と更新日時だけを変える。missing_items は変えない。無ければ empty。 */
+  @Transactional
+  public Optional<HandoverResponse> updateBody(Long id, String body) {
+    return handovers
+        .findById(id)
+        .map(
+            h -> {
+              h.updateBody(body);
+              return toResponse(handovers.saveAndFlush(h));
+            });
+  }
+
+  /** 削除できたら true。無ければ false。 */
+  @Transactional
+  public boolean delete(Long id) {
+    if (!handovers.existsById(id)) {
+      return false;
+    }
+    handovers.deleteById(id);
+    return true;
+  }
+
   static String toInputText(LocalDate date, Shift shift, List<CareRecord> found) {
     Map<Resident, List<CareRecord>> byResident = new LinkedHashMap<>();
     for (CareRecord r : found) {

@@ -4,8 +4,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -215,5 +217,62 @@ class HandoverControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.body").value("本文"));
     mockMvc.perform(get("/api/handovers/2")).andExpect(status().isNotFound());
+  }
+
+  private ResultActions update(long id, String json) throws Exception {
+    return mockMvc.perform(
+        put("/api/handovers/" + id)
+            .with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json));
+  }
+
+  @Test
+  void 編集と削除はログインしていないと401() throws Exception {
+    update(1, "{\"body\":\"本文\"}").andExpect(status().isUnauthorized());
+    mockMvc.perform(delete("/api/handovers/1").with(csrf())).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 本文を編集すると200() throws Exception {
+    when(service.updateBody(1L, "直した本文"))
+        .thenReturn(
+            Optional.of(
+                new HandoverResponse(
+                    1L,
+                    LocalDate.of(2026, 12, 2),
+                    Shift.DAY,
+                    "直した本文",
+                    List.of("指摘"),
+                    "職員",
+                    OffsetDateTime.parse("2026-12-02T10:00:00Z"),
+                    OffsetDateTime.parse("2026-12-03T10:00:00Z"))));
+    update(1, "{\"body\":\"直した本文\"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.body").value("直した本文"))
+        .andExpect(jsonPath("$.missingItems[0]").value("指摘"));
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 編集で本文が空か801文字だと400_無いidは404() throws Exception {
+    update(1, "{\"body\":\"\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("body"));
+    update(1, "{\"body\":\"" + "あ".repeat(801) + "\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("body"));
+    when(service.updateBody(2L, "本文")).thenReturn(Optional.empty());
+    update(2, "{\"body\":\"本文\"}").andExpect(status().isNotFound());
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 削除すると204_無いidは404() throws Exception {
+    when(service.delete(1L)).thenReturn(true);
+    when(service.delete(2L)).thenReturn(false);
+    mockMvc.perform(delete("/api/handovers/1").with(csrf())).andExpect(status().isNoContent());
+    mockMvc.perform(delete("/api/handovers/2").with(csrf())).andExpect(status().isNotFound());
   }
 }

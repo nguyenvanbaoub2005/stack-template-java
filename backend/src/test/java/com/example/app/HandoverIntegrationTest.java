@@ -5,8 +5,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -179,5 +181,57 @@ class HandoverIntegrationTest {
         .andExpect(jsonPath("$.body").value("履歴の本文"))
         .andExpect(jsonPath("$.missingItems[0]").value("指摘A"));
     mockMvc.perform(get("/api/handovers/999999999").with(other)).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void 別の職員が本文を編集でき_指摘は変わらず_削除すると履歴から消える() throws Exception {
+    ensureUser();
+    ensureOtherUser();
+    String res =
+        mockMvc
+            .perform(
+                post("/api/handovers")
+                    .with(SecurityMockMvcRequestPostProcessors.user("handover-it@example.com"))
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"date\":\"2099-01-02\",\"shift\":\"DAY\",\"body\":\"元の本文\",\"missingItems\":[\"指摘A\"]}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String id = res.replaceAll(".*\"id\":(\\d+).*", "$1");
+    var other = SecurityMockMvcRequestPostProcessors.user("handover-it-other@example.com");
+
+    mockMvc
+        .perform(
+            put("/api/handovers/" + id)
+                .with(other)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"body\":\"直した本文\",\"missingItems\":[\"書き換え\"]}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.body").value("直した本文"))
+        .andExpect(jsonPath("$.missingItems[0]").value("指摘A"))
+        .andExpect(jsonPath("$.createdByName").value("申し送り職員"));
+    mockMvc
+        .perform(
+            put("/api/handovers/" + id)
+                .with(other)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"body\":\"" + "あ".repeat(801) + "\"}"))
+        .andExpect(status().isBadRequest());
+    mockMvc
+        .perform(get("/api/handovers/" + id).with(other))
+        .andExpect(jsonPath("$.body").value("直した本文"));
+
+    mockMvc
+        .perform(delete("/api/handovers/" + id).with(other).with(csrf()))
+        .andExpect(status().isNoContent());
+    mockMvc.perform(get("/api/handovers/" + id).with(other)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(delete("/api/handovers/" + id).with(other).with(csrf()))
+        .andExpect(status().isNotFound());
   }
 }
