@@ -1,8 +1,22 @@
-# （アプリの名前）
+# 申し送りまとめ
 
-（アプリの説明を1〜2文で書く。工程1で決めた `docs/theme.md` の内容）
+介護・福祉施設（特別養護老人ホーム・デイサービス）の職員が、その日のケア記録（走り書き）から、次のシフトに渡す申し送り文を AI で作るアプリです。「緊急性が高い → 重要 → 変化・その他」の順に整理した申し送り文と、記録の抜け漏れの指摘を作り、職員が確認・修正して保存します。
+
+実在の利用者の情報は入力せず、架空のデータだけを入力してください。
 
 言語編（Java編）の課題で作るアプリです。
+
+## できること
+
+| 画面 | パス | 内容 |
+|---|---|---|
+| ログイン・新規登録 | `/login`、`/register` | 職員のログインと登録 |
+| 利用者一覧 | `/residents` | 利用者（入居者）の登録・編集・削除。削除すると、その利用者のケア記録も削除される |
+| ケア記録 | `/care-records` | 記録の登録・編集・削除。日付とシフトで絞り込める |
+| 申し送り作成（AI） | `/handovers/new` | 日付とシフトを選ぶと AI が申し送り文と抜け漏れの指摘を作る。確認・修正して保存するか、破棄する |
+| 申し送り履歴・詳細 | `/handovers`、`/handovers/{id}` | 保存した申し送り（他の職員が作ったものも含む）の一覧・詳細・本文の編集・削除 |
+
+用語：**職員**はアプリを使う人、**利用者（入居者）**はケアを受ける人です。要件と設計は `docs/requirements.md`、`docs/design.md` にあります。
 
 ## 使っている技術
 
@@ -32,8 +46,9 @@ Cursor に入れる拡張機能は、`.vscode/extensions.json` に一覧があ�
    ```
 
 2. `backend/.env.example` をコピーして `backend/.env` を作り、Neon の開発用のブランチの接続文字列を入れる（値は `""` で囲まない）
-3. `backend/.env.test.example` をコピーして `backend/.env.test` を作り、Neon の `test` ブランチの接続文字列を入れる
-4. チェックがすべて通ることを確かめる（リポジトリのいちばん上で実行する。初回は Gradle と依存関係のダウンロードに時間がかかる）
+3. `backend/.env` に、OpenAI の API キー（`OPENAI_API_KEY`）と使うモデル（`OPENAI_MODEL`）も入れる（メンターから配られたもの）。`AI_MOCK=true` にすると、OpenAI を呼ばずに決まった出力を返す
+4. `backend/.env.test.example` をコピーして `backend/.env.test` を作り、Neon の `test` ブランチの接続文字列を入れる
+5. チェックがすべて通ることを確かめる（リポジトリのいちばん上で実行する。初回は Gradle と依存関係のダウンロードに時間がかかる）
 
    ```bash
    npm run check
@@ -87,7 +102,7 @@ npm run dev
 | `backend/src/main/resources/db/migration/` | マイグレーション（Flyway） |
 | `backend/src/test/` | ユニットテストと統合テスト（`@Tag("integration")`。Neon の `test` ブランチを使う） |
 | `frontend/src/` | 画面。`App.tsx` に画面のパス（React Router）、`index.css` に色と共通の見た目、`format.ts` に日付の表示の形 |
-| `frontend/src/pages/` | 画面を1つずつ（ホーム・「見つかりません」など） |
+| `frontend/src/pages/` | 画面を1つずつ（利用者一覧・ケア記録・申し送りの作成／履歴／詳細・ホーム・「見つかりません」） |
 | `frontend/src/components/` | 画面の共通の部品（`ui.tsx` のボタン・カード・入力欄、削除の確認の `ConfirmDelete.tsx`） |
-| `frontend/e2e/` | E2E テスト |
+| `frontend/e2e/` | E2E テスト（発表で見せる操作の1本） |
 | `.cursor/` | ルール・サブエージェント・Skill（ハーネス） |
