@@ -61,6 +61,11 @@ public class Handover {
     this.updatedAt = this.createdAt;
   }
 
+  public void updateBody(String body) {
+    this.body = body;
+    this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+  }
+
   public Long getId() {
     return id;
   }

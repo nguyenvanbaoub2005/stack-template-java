@@ -224,3 +224,21 @@ export async function fetchHandover(id: string): Promise<Handover | null> {
   if (!response.ok) throw new Error(`GET /api/handovers/${id} failed: ${response.status}`);
   return (await response.json()) as Handover;
 }
+
+export async function updateHandoverBody(id: number, body: string): Promise<SaveResult<Handover>> {
+  return toSaveResult(
+    await apiFetch(`/api/handovers/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body }),
+    }),
+  );
+}
+
+// 削除。失敗したときは例外を投げる（ConfirmDelete がエラーを出す）。すでに無い（404）ときは成功とみなす
+export async function deleteHandover(id: number): Promise<void> {
+  const response = await apiFetch(`/api/handovers/${id}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`DELETE /api/handovers/${id} failed: ${response.status}`);
+  }
+}
