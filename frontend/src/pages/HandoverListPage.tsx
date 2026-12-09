@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { SHIFT_LABELS, fetchHandovers, type HandoverListItem } from "../api";
+import { fetchHandovers, type HandoverListItem } from "../api";
 import Pager from "../components/Pager";
 import { Card, ErrorText, LinkButton, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
+import { useI18n } from "../i18n";
 
 export default function HandoverListPage() {
+  const { t } = useI18n();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ items: HandoverListItem[]; totalPages: number } | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -27,20 +29,21 @@ export default function HandoverListPage() {
 
   return (
     <>
-      <PageHeader title="申し送り履歴" />
+      <PageHeader title={t("handovers.title")} />
       <Card>
-        {loadError && <ErrorText>読み込めませんでした。</ErrorText>}
-        {data && data.items.length === 0 && <p className="muted">申し送りがありません。</p>}
+        {loadError && <ErrorText>{t("common.loadFailed")}</ErrorText>}
+        {data && data.items.length === 0 && <p className="muted">{t("handovers.empty")}</p>}
         <ul className="list">
           {data?.items.map((h) => (
             <li key={h.id} className="list-item">
               <div className="list-title">
-                {formatDate(h.date)}　{SHIFT_LABELS[h.shift]}
+                {formatDate(h.date)}　{t(`shift.${h.shift}`)}
               </div>
               <div className="muted">
-                作成した職員：{h.createdByName}　保存：{formatDateTime(h.createdAt)}
+                {t("common.createdBy", { name: h.createdByName })}　
+                {t("common.savedAt", { at: formatDateTime(h.createdAt) })}
               </div>
-              <LinkButton to={`/handovers/${h.id}`}>詳細</LinkButton>
+              <LinkButton to={`/handovers/${h.id}`}>{t("common.detail")}</LinkButton>
             </li>
           ))}
         </ul>

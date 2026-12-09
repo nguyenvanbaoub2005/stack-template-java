@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import { Button } from "./ui";
 
 // ページ送り（page は 0 始まり）
@@ -10,11 +11,12 @@ export default function Pager({
   totalPages: number;
   onChange: (page: number) => void;
 }) {
+  const { t } = useI18n();
   if (totalPages <= 1) return null;
   return (
-    <nav className="pager" aria-label="ページ送り">
+    <nav className="pager" aria-label={t("common.pager")}>
       <Button variant="secondary" disabled={page <= 0} onClick={() => onChange(page - 1)}>
-        前へ
+        {t("common.prev")}
       </Button>
       <span>
         {page + 1} / {totalPages}
@@ -24,7 +26,7 @@ export default function Pager({
         disabled={page + 1 >= totalPages}
         onClick={() => onChange(page + 1)}
       >
-        次へ
+        {t("common.next")}
       </Button>
     </nav>
   );

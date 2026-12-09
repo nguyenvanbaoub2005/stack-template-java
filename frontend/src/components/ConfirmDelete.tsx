@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { Button, ErrorText } from "./ui";
 
 // 削除の前に、同じページの中で確かめる（window.confirm は使わない）
@@ -10,6 +11,7 @@ export default function ConfirmDelete({
   message: string;
   onConfirm: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,12 +19,12 @@ export default function ConfirmDelete({
   if (!asking) {
     return (
       <Button variant="danger" onClick={() => setAsking(true)}>
-        削除する
+        {t("confirm.delete")}
       </Button>
     );
   }
   return (
-    <div className="confirm" role="alertdialog" aria-label="削除の確認">
+    <div className="confirm" role="alertdialog" aria-label={t("confirm.label")}>
       <p>{message}</p>
       <div className="form-actions">
         <Button
@@ -35,13 +37,13 @@ export default function ConfirmDelete({
             try {
               await onConfirm();
             } catch {
-              setError("削除できませんでした。もう一度お試しください。");
+              setError(t("confirm.failed"));
             } finally {
               setBusy(false);
             }
           }}
         >
-          はい
+          {t("confirm.yes")}
         </Button>
         <Button
           variant="secondary"
@@ -52,7 +54,7 @@ export default function ConfirmDelete({
             setAsking(false);
           }}
         >
-          いいえ
+          {t("confirm.no")}
         </Button>
       </div>
       <ErrorText>{error}</ErrorText>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { login, register } from "./api";
 import { Button, Card, ErrorText, Field } from "./components/ui";
+import { useI18n } from "./i18n";
 
 // 登録とログインのフォーム
 export default function AuthForm({
@@ -10,6 +11,7 @@ export default function AuthForm({
   onLoggedIn: () => void;
   initialMode?: "login" | "signup";
 }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,12 +28,12 @@ export default function AuthForm({
       if (mode === "signup") {
         const ok = await register(String(form.get("name")), email, password);
         if (!ok) {
-          setError("登録できませんでした。入力を確かめてください。");
+          setError(t("auth.signupFailed"));
           return;
         }
       }
       if (!(await login(email, password))) {
-        setError("メールアドレスかパスワードが違います。");
+        setError(t("auth.loginFailed"));
         return;
       }
       onLoggedIn();
@@ -44,13 +46,13 @@ export default function AuthForm({
     <div className="auth-wrap">
       <Card>
         <form onSubmit={onSubmit}>
-          <h2>{mode === "signup" ? "登録" : "ログイン"}</h2>
+          <h2>{mode === "signup" ? t("auth.signup") : t("auth.login")}</h2>
           {mode === "signup" && (
-            <Field label="名前" htmlFor="name">
+            <Field label={t("auth.name")} htmlFor="name">
               <input id="name" name="name" className="input" required autoComplete="name" />
             </Field>
           )}
-          <Field label="メールアドレス" htmlFor="email">
+          <Field label={t("auth.email")} htmlFor="email">
             <input
               id="email"
               name="email"
@@ -60,7 +62,7 @@ export default function AuthForm({
               autoComplete="email"
             />
           </Field>
-          <Field label="パスワード（8文字以上）" htmlFor="password">
+          <Field label={t("auth.password")} htmlFor="password">
             <input
               id="password"
               name="password"
@@ -77,7 +79,7 @@ export default function AuthForm({
             </div>
           )}
           <Button type="submit" disabled={busy} className="btn-block">
-            {mode === "signup" ? "登録する" : "ログインする"}
+            {mode === "signup" ? t("common.register") : t("auth.loginDo")}
           </Button>
         </form>
       </Card>
@@ -89,7 +91,7 @@ export default function AuthForm({
             setMode(mode === "signup" ? "login" : "signup");
           }}
         >
-          {mode === "signup" ? "登録済みの人は、ログインへ" : "はじめての人は、登録へ"}
+          {mode === "signup" ? t("auth.toLogin") : t("auth.toSignup")}
         </Button>
       </div>
     </div>

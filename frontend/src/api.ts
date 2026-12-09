@@ -2,6 +2,8 @@
 // ログインの状態は、バックエンドのセッション（Cookie）で持つ。画面はトークンを持たない。
 // POST・PUT・PATCH・DELETE には、CSRF のトークン（XSRF-TOKEN の Cookie の値）を X-XSRF-TOKEN ヘッダーで付ける。
 
+import { translate, translateServerMessage } from "./i18n";
+
 export type User = { id: number; name: string; email: string };
 
 function readCsrfCookie(): string | null {
@@ -73,8 +75,6 @@ export const SHIFT_LABELS: Record<Shift, string> = {
 };
 export const SHIFTS = Object.keys(SHIFT_LABELS) as Shift[];
 
-export const FICTION_NOTICE = "実在の利用者の情報は入力せず、架空のデータだけを入力してください";
-
 export type Page<T> = { items: T[]; page: number; totalPages: number; totalItems: number };
 
 export type Resident = {
@@ -117,12 +117,11 @@ async function toSaveResult<T>(response: Response): Promise<SaveResult<T>> {
   const errors: FieldErrors = {};
   try {
     const data = (await response.json()) as { errors?: { field: string; message: string }[] };
-    for (const e of data.errors ?? []) errors[e.field] ??= e.message;
+    for (const e of data.errors ?? []) errors[e.field] ??= translateServerMessage(e.message);
   } catch {
     // 本文が無いときは下の既定のメッセージを使う
   }
-  if (Object.keys(errors).length === 0)
-    errors.form = "保存できませんでした。もう一度お試しください。";
+  if (Object.keys(errors).length === 0) errors.form = translate("common.saveFailed");
   return { ok: false, errors };
 }
 
@@ -181,7 +180,7 @@ export type GenerateResult = { ok: true; value: HandoverDraft } | { ok: false; m
 
 // AI を呼ぶ API。何も保存しない。失敗したときは、API が返したメッセージ（なければ既定の文）を返す
 export async function generateHandover(date: string, shift: Shift): Promise<GenerateResult> {
-  const fallback = "申し送りを作れませんでした。もう一度お試しください。";
+  const fallback = translate("handoverNew.failed");
   try {
     const response = await postJson("/api/handovers/generate", { date, shift });
     if (response.ok) return { ok: true, value: (await response.json()) as HandoverDraft };
@@ -191,7 +190,7 @@ export async function generateHandover(date: string, shift: Shift): Promise<Gene
         message?: string;
         errors?: { message: string }[];
       };
-      message = data.message ?? data.errors?.[0]?.message ?? fallback;
+      message = translateServerMessage(data.message ?? data.errors?.[0]?.message ?? fallback);
     } catch {
       // 本文が無いときは既定の文を使う
     }
