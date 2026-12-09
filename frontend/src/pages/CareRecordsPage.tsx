@@ -4,16 +4,19 @@ import {
   SHIFTS,
   SHIFT_LABELS,
   createCareRecord,
+  deleteCareRecord,
   fetchAllResidents,
   fetchCareRecords,
+  updateCareRecord,
   type CareRecord,
   type FieldErrors,
   type ResidentOption,
   type Shift,
 } from "../api";
+import ConfirmDelete from "../components/ConfirmDelete";
 import Pager from "../components/Pager";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
-import { formatDateTime, japanInputToIso, nowInJapanInput } from "../format";
+import { formatDateTime, isoToJapanInput, japanInputToIso, nowInJapanInput } from "../format";
 
 export default function CareRecordsPage() {
   const [residents, setResidents] = useState<ResidentOption[]>([]);
@@ -23,6 +26,7 @@ export default function CareRecordsPage() {
   const [content, setContent] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const [filterDate, setFilterDate] = useState("");
   const [filterShift, setFilterShift] = useState<Shift | "">("");
@@ -53,17 +57,47 @@ export default function CareRecordsPage() {
       .catch(() => setErrors({ form: "利用者を読み込めませんでした。" }));
   }, []);
 
+  function startEdit(r: CareRecord) {
+    setEditingId(r.id);
+    setResidentId(String(r.residentId));
+    setRecordedAt(isoToJapanInput(r.recordedAt));
+    setShift(r.shift);
+    setContent(r.content);
+    setErrors({});
+    window.scrollTo({ top: 0 });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setResidentId("");
+    setRecordedAt(nowInJapanInput());
+    setShift("DAY");
+    setContent("");
+    setErrors({});
+  }
+
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setErrors({});
     try {
-      const result = await createCareRecord({
+      const input = {
         residentId: residentId ? Number(residentId) : null,
         recordedAt: recordedAt ? japanInputToIso(recordedAt) : "",
         shift,
         content,
-      });
+      };
+      if (editingId !== null) {
+        const result = await updateCareRecord(editingId, input);
+        if (!result.ok) {
+          setErrors(result.errors);
+          return;
+        }
+        cancelEdit();
+        await load(page, applied);
+        return;
+      }
+      const result = await createCareRecord(input);
       if (!result.ok) {
         setErrors(result.errors);
         return;
@@ -81,11 +115,19 @@ export default function CareRecordsPage() {
     }
   }
 
+  async function onDelete(id: number) {
+    await deleteCareRecord(id);
+    if (editingId === id) cancelEdit();
+    // 最後のページの最後の1件を消したときは、ひとつ前のページに戻る
+    if (data && data.items.length === 1 && page > 0) setPage(page - 1);
+    else await load(page, applied);
+  }
+
   return (
     <>
       <PageHeader title="ケア記録" />
       <p className="notice">{FICTION_NOTICE}</p>
-      <Card title="記録を登録する">
+      <Card title={editingId !== null ? "記録を編集する" : "記録を登録する"}>
         <form onSubmit={onSubmit} noValidate>
           <Field label="利用者" htmlFor="resident" error={errors.residentId}>
             <select
@@ -138,9 +180,16 @@ export default function CareRecordsPage() {
             />
           </Field>
           <ErrorText>{errors.form ?? errors.body}</ErrorText>
-          <Button type="submit" disabled={busy}>
-            登録する
-          </Button>
+          <div className="form-actions">
+            <Button type="submit" disabled={busy}>
+              {editingId !== null ? "保存する" : "登録する"}
+            </Button>
+            {editingId !== null && (
+              <Button variant="secondary" onClick={cancelEdit} disabled={busy}>
+                キャンセル
+              </Button>
+            )}
+          </div>
         </form>
       </Card>
       <Card title="記録の一覧">
@@ -190,6 +239,15 @@ export default function CareRecordsPage() {
               </div>
               <div>{r.content}</div>
               <div className="muted">記録した職員：{r.createdByName}</div>
+              <div className="form-actions">
+                <Button variant="secondary" onClick={() => startEdit(r)}>
+                  編集
+                </Button>
+                <ConfirmDelete
+                  message="このケア記録を削除します。よろしいですか？"
+                  onConfirm={() => onDelete(r.id)}
+                />
+              </div>
             </li>
           ))}
         </ul>

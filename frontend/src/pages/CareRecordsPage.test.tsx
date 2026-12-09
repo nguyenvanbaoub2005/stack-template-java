@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CareRecordsPage from "./CareRecordsPage";
@@ -52,5 +52,96 @@ describe("CareRecordsPage", () => {
       "/api/care-records?page=0&date=2026-12-02&shift=DAY",
       expect.anything(),
     );
+  });
+
+  const record = {
+    id: 1,
+    residentId: 5,
+    residentName: "さとう",
+    recordedAt: "2026-12-02T05:30:00Z",
+    shift: "DAY",
+    content: "昼食を全量食べた",
+    createdByName: "職員A",
+  };
+  const list = (items: unknown[]) => ({ items, page: 0, totalPages: 1, totalItems: items.length });
+
+  function setup(handler: (path: string, init?: RequestInit) => unknown) {
+    const fetchMock = vi.fn((path: string, init?: RequestInit) =>
+      Promise.resolve(handler(path, init)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    document.cookie = "XSRF-TOKEN=token";
+    render(
+      <MemoryRouter>
+        <CareRecordsPage />
+      </MemoryRouter>,
+    );
+    return fetchMock;
+  }
+
+  const residents = [{ id: 5, name: "さとう", room: "201号室" }];
+
+  it("編集ボタンで現在の値がフォームに入り、保存すると PUT で送る", async () => {
+    let current = record;
+    const fetchMock = setup((path, init) => {
+      if (path.startsWith("/api/residents/all")) return json(200, residents);
+      if (init?.method === "PUT") {
+        current = { ...record, content: "夕食も全量食べた" };
+        return json(200, current);
+      }
+      return json(200, list([current]));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    expect(screen.getByLabelText("記録テキスト")).toHaveValue("昼食を全量食べた");
+    expect(screen.getByLabelText("日時（日本時間）")).toHaveValue("2026-12-02T14:30");
+    fireEvent.change(screen.getByLabelText("記録テキスト"), {
+      target: { value: "夕食も全量食べた" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "登録する" })).toBeEnabled());
+    expect(await screen.findByText("夕食も全量食べた", { selector: "div" })).toBeInTheDocument();
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(put?.[0]).toBe("/api/care-records/1");
+    expect(JSON.parse(put?.[1]?.body as string)).toMatchObject({
+      residentId: 5,
+      recordedAt: "2026-12-02T05:30:00.000Z",
+      shift: "DAY",
+      content: "夕食も全量食べた",
+    });
+  });
+
+  it("編集で記録テキストが空だと、保存されずエラーが出る", async () => {
+    setup((path, init) => {
+      if (path.startsWith("/api/residents/all")) return json(200, residents);
+      if (init?.method === "PUT")
+        return json(400, {
+          errors: [{ field: "content", message: "記録テキストを入力してください。" }],
+        });
+      return json(200, list([record]));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    fireEvent.change(screen.getByLabelText("記録テキスト"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    expect(await screen.findByText("記録テキストを入力してください。")).toBeInTheDocument();
+  });
+
+  it("削除は「はい」を押したときだけ行い、一覧から消える", async () => {
+    let items = [record];
+    const fetchMock = setup((path, init) => {
+      if (path.startsWith("/api/residents/all")) return json(200, residents);
+      if (init?.method === "DELETE") {
+        items = [];
+        return json(204, undefined);
+      }
+      return json(200, list(items));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
+    fireEvent.click(screen.getByRole("button", { name: "いいえ" }));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    fireEvent.click(screen.getByRole("button", { name: "はい" }));
+    expect(await screen.findByText("記録がありません。")).toBeInTheDocument();
+    const del = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
+    expect(del?.[0]).toBe("/api/care-records/1");
   });
 });

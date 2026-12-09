@@ -71,4 +71,38 @@ public class CareRecordService {
                             request.content(),
                             user))));
   }
+
+  public enum UpdateResult {
+    UPDATED,
+    RECORD_NOT_FOUND,
+    RESIDENT_NOT_FOUND
+  }
+
+  public record UpdateOutcome(UpdateResult result, CareRecordResponse record) {}
+
+  @Transactional
+  public UpdateOutcome update(Long id, CareRecordRequest request) {
+    var found = records.findById(id);
+    if (found.isEmpty()) {
+      return new UpdateOutcome(UpdateResult.RECORD_NOT_FOUND, null);
+    }
+    var resident = residents.findById(request.residentId());
+    if (resident.isEmpty()) {
+      return new UpdateOutcome(UpdateResult.RESIDENT_NOT_FOUND, null);
+    }
+    CareRecord record = found.get();
+    record.update(resident.get(), request.recordedAt(), request.shift(), request.content());
+    return new UpdateOutcome(
+        UpdateResult.UPDATED, CareRecordResponse.from(records.saveAndFlush(record)));
+  }
+
+  /** 削除できたら true。無ければ false。 */
+  @Transactional
+  public boolean delete(Long id) {
+    if (!records.existsById(id)) {
+      return false;
+    }
+    records.deleteById(id);
+    return true;
+  }
 }
