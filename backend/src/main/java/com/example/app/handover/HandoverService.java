@@ -5,6 +5,8 @@ import com.example.app.ai.HandoverResult;
 import com.example.app.auth.User;
 import com.example.app.carerecord.CareRecord;
 import com.example.app.carerecord.CareRecordRepository;
+import com.example.app.common.Limits;
+import com.example.app.common.PageResponse;
 import com.example.app.common.Shift;
 import com.example.app.resident.Resident;
 import java.time.LocalDate;
@@ -16,6 +18,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +67,24 @@ public class HandoverService {
                 joinMissingItems(request.missingItems()),
                 user));
     return toResponse(saved);
+  }
+
+  @Transactional(readOnly = true)
+  public PageResponse<HandoverListItem> list(int page) {
+    var pageable =
+        PageRequest.of(
+            Math.max(page, 0),
+            Limits.PAGE_SIZE,
+            Sort.by(
+                Sort.Order.desc("handoverDate"),
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")));
+    return PageResponse.from(handovers.findAll(pageable), HandoverService::toListItem);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<HandoverResponse> find(Long id) {
+    return handovers.findById(id).map(HandoverService::toResponse);
   }
 
   static String toInputText(LocalDate date, Shift shift, List<CareRecord> found) {
@@ -117,6 +140,11 @@ public class HandoverService {
       return List.of();
     }
     return Arrays.asList(stored.split("\n"));
+  }
+
+  private static HandoverListItem toListItem(Handover h) {
+    return new HandoverListItem(
+        h.getId(), h.getHandoverDate(), h.getShift(), h.getCreatedBy().getName(), h.getCreatedAt());
   }
 
   private static HandoverResponse toResponse(Handover h) {

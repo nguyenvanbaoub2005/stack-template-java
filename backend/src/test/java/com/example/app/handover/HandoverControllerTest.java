@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +14,7 @@ import com.example.app.ai.AiFeatureException;
 import com.example.app.auth.SecurityConfig;
 import com.example.app.auth.User;
 import com.example.app.auth.UserRepository;
+import com.example.app.common.PageResponse;
 import com.example.app.common.Shift;
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
@@ -161,5 +163,57 @@ class HandoverControllerTest {
         .andExpect(jsonPath("$.id").value(1))
         .andExpect(jsonPath("$.createdByName").value("職員"))
         .andExpect(jsonPath("$.missingItems[0]").value("指摘"));
+  }
+
+  @Test
+  void 履歴と詳細はログインしていないと401() throws Exception {
+    mockMvc.perform(get("/api/handovers")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/handovers/1")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 履歴を返す() throws Exception {
+    when(service.list(0))
+        .thenReturn(
+            new PageResponse<>(
+                List.of(
+                    new HandoverListItem(
+                        1L,
+                        LocalDate.of(2026, 12, 2),
+                        Shift.DAY,
+                        "職員",
+                        OffsetDateTime.parse("2026-12-02T10:00:00Z"))),
+                0,
+                1,
+                1));
+    mockMvc
+        .perform(get("/api/handovers"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].createdByName").value("職員"))
+        .andExpect(jsonPath("$.totalPages").value(1));
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
+  void 詳細を返し_無ければ404() throws Exception {
+    when(service.find(1L))
+        .thenReturn(
+            Optional.of(
+                new HandoverResponse(
+                    1L,
+                    LocalDate.of(2026, 12, 2),
+                    Shift.DAY,
+                    "本文",
+                    List.of("指摘"),
+                    "職員",
+                    OffsetDateTime.parse("2026-12-02T10:00:00Z"),
+                    OffsetDateTime.parse("2026-12-02T10:00:00Z"))));
+    when(service.find(2L)).thenReturn(Optional.empty());
+    mockMvc
+        .perform(get("/api/handovers/1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.body").value("本文"));
+    mockMvc.perform(get("/api/handovers/2")).andExpect(status().isNotFound());
   }
 }

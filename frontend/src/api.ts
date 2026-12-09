@@ -204,3 +204,23 @@ export async function generateHandover(date: string, shift: Shift): Promise<Gene
 export async function createHandover(input: HandoverInput): Promise<SaveResult<Handover>> {
   return toSaveResult(await postJson("/api/handovers", input));
 }
+
+export type HandoverListItem = {
+  id: number;
+  date: string;
+  shift: Shift;
+  createdByName: string;
+  createdAt: string;
+};
+
+export function fetchHandovers(page: number): Promise<Page<HandoverListItem>> {
+  return getJson(`/api/handovers?page=${page}`);
+}
+
+// 詳細。存在しないときは null（画面は「見つかりません」を出す）
+export async function fetchHandover(id: string): Promise<Handover | null> {
+  const response = await apiFetch(`/api/handovers/${encodeURIComponent(id)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GET /api/handovers/${id} failed: ${response.status}`);
+  return (await response.json()) as Handover;
+}
