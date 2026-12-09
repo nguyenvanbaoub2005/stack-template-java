@@ -16,7 +16,7 @@ Build **one task per request**. Do not continue to the next task.
 5. Let the `reviewer` subagent review the task. When it returns, write one line: PASS or FAIL, and what you do next.
 6. If it FAILS, pass the reasons to the implementer, then go back to step 4.
 7. If the same task FAILS 3 times, stop and ask the user.
-8. When the check passes and the reviewer returns PASS, commit, push the branch, and open a pull request with `gh pr create`. The title is the task name. The body lists each "Done when" item and how to check it.
+8. When the check passes and the reviewer returns PASS, commit, push the branch, and open a pull request with `gh pr create`. The title is the task name in Japanese, with the task number (for example `タスク3：申し送り履歴・詳細`). The body is written in Japanese and lists each "Done when" item and how to check it.
 9. Stop and report: the PR URL, and what the user should check by hand on the screen before merging.
 
 Run `npm run check` and `npm run e2e` from the repository root.
