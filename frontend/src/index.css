@@ -332,10 +332,46 @@ textarea.input {
 }
 
 /* ログイン・登録 */
-.auth-wrap {
-  max-width: 420px;
-  margin: 24px auto 0;
+/* ログイン・登録の背景の写真。濃さとぼかしは、ここの変数で調整する */
+:root {
+  --auth-bg-opacity: 0.35;
+  --auth-bg-blur: 2px;
+  /* 写真の大きさ。cover は画面いっぱい（切れる）、contain は全体が入る（余白が出る）。 80% のように小さくもできる */
+  --auth-bg-size: cover;
+  /* ログインの枠を、真ん中から上にずらす量 */
+  --auth-card-up: 40px;
+  /* ログインの枠の白い背景の濃さ（1 で真っ白、小さいほど写真が透ける） */
+  --auth-card-opacity: 0.8;
+  /* ログインの枠の幅と、中の余白 */
+  --auth-card-width: 500px;
+  --auth-card-padding: 36px;
 }
+
+.auth-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/login-bg.jpg") center / var(--auth-bg-size) no-repeat;
+  opacity: var(--auth-bg-opacity);
+  filter: blur(var(--auth-bg-blur));
+  pointer-events: none;
+}
+
+/* ログイン・登録の枠は、画面（ヘッダーの下）の真ん中に置く。160px はヘッダーなどの高さの目安 */
+.auth-wrap {
+  max-width: var(--auth-card-width);
+  min-height: calc(100vh - 160px - var(--auth-card-up) * 2);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-wrap .card {
+  background: rgb(255 255 255 / var(--auth-card-opacity));
+  backdrop-filter: blur(6px);
+  padding: var(--auth-card-padding);
+}
+
 .auth-wrap h2 {
   font-size: 20px;
 }
@@ -485,4 +521,10 @@ textarea.input {
 
 .translation-status p {
   margin: 0 0 8px;
+}
+
+/* ホームの使い方の一覧 */
+.home-steps {
+  padding-left: 0;
+  list-style: none;
 }
