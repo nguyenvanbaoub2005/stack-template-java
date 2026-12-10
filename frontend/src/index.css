@@ -354,6 +354,13 @@ textarea.input {
   max-width: 420px;
   margin: 24px auto 0;
 }
+/* 広い画面では、写真の人の顔にかからないように、ログインの枠を右に寄せる */
+@media (min-width: 900px) {
+  .auth-wrap {
+    margin-right: 4vw;
+  }
+}
+
 .auth-wrap h2 {
   font-size: 20px;
 }
