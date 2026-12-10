@@ -22,7 +22,6 @@ const detail = {
   createdAt: "2026-12-02T10:00:00Z",
   updatedAt: "2026-12-02T10:00:00Z",
 };
-const translated = { body: "Translated body", missingItems: ["Mr. Sato: no sleep record."] };
 // 詳細画面は、画面に出す文（本文・指摘・職員名）をまとめて、共通の翻訳の API で翻訳する
 const dictionary: Record<string, string> = {
   原文の本文: "Translated body",
@@ -143,15 +142,13 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     expect(screen.queryByText("Không dịch được. Vui lòng thử lại sau.")).not.toBeInTheDocument();
   });
 
-  it("作成画面：翻訳が入力欄に入って読むだけになり、保存するのは原文", async () => {
-    useLang("en");
-    const fetchMock = stubFetch((path, init) => {
-      if (path === "/api/handovers/generate")
-        return res(200, { body: "AIの原文", missingItems: ["指摘A"] });
-      if (path === "/api/handovers/translate") return res(200, translated);
-      if (path === "/api/handovers" && init?.method === "POST") return res(201, detail);
-      return res(404);
-    });
+  const draftDictionary: Record<string, string> = {
+    AIの原文: "Translated draft",
+    指摘A: "Item A",
+    AIの原文を直した: "Translated edited draft",
+  };
+
+  function renderNew() {
     render(
       <I18nProvider>
         <MemoryRouter>
@@ -161,13 +158,35 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     );
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Create handover" }));
-    const box = (await screen.findByLabelText("Handover text")) as HTMLTextAreaElement;
-    expect(box.value).toBe("AIの原文");
+  }
 
-    fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
-    await waitFor(() => expect(box.value).toBe("Translated body"));
+  function newPageFetch() {
+    return stubFetch((path, init) => {
+      if (path === "/api/handovers/generate")
+        return res(200, { body: "AIの原文", missingItems: ["指摘A"] });
+      if (path === "/api/translate/texts") {
+        const { texts } = JSON.parse(init?.body as string) as { texts: string[] };
+        return res(200, { texts: texts.map((x) => draftDictionary[x] ?? x) });
+      }
+      if (path === "/api/handovers" && init?.method === "POST") return res(201, detail);
+      return res(404);
+    });
+  }
+
+  it("作成画面：日本語以外のとき、下書きが自動で翻訳されて入力欄に入り、読むだけになる。保存するのは原文", async () => {
+    useLang("en");
+    const fetchMock = newPageFetch();
+    renderNew();
+    const box = (await screen.findByLabelText("Handover text")) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.value).toBe("Translated draft"));
     expect(box.readOnly).toBe(true);
-    expect(screen.getByText("Mr. Sato: no sleep record.")).toBeInTheDocument();
+    expect(screen.getByText("Item A")).toBeInTheDocument();
+    expect(screen.getByText(/Automatic translation/)).toBeInTheDocument();
+    const call = textsCalls(fetchMock)[0];
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      texts: ["AIの原文", "指摘A"],
+      lang: "en",
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
@@ -184,27 +203,23 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     });
   });
 
-  it("作成画面：原文に戻すと、また直せる", async () => {
+  it("作成画面：「Show the original」で原文を直せ、直している間は翻訳せず、「Show the translation」で直した本文が翻訳される", async () => {
     useLang("en");
-    stubFetch((path) => {
-      if (path === "/api/handovers/generate")
-        return res(200, { body: "AIの原文", missingItems: [] });
-      return res(200, translated);
-    });
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <HandoverNewPage />
-        </MemoryRouter>
-      </I18nProvider>,
-    );
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-02" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create handover" }));
+    const fetchMock = newPageFetch();
+    renderNew();
     const box = (await screen.findByLabelText("Handover text")) as HTMLTextAreaElement;
-    fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
     await waitFor(() => expect(box.readOnly).toBe(true));
+
     fireEvent.click(screen.getByRole("button", { name: "Show the original" }));
     expect(box.value).toBe("AIの原文");
     expect(box.readOnly).toBe(false);
+
+    fireEvent.change(box, { target: { value: "AIの原文を直した" } });
+    expect(textsCalls(fetchMock)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the translation" }));
+    await waitFor(() => expect(box.value).toBe("Translated edited draft"));
+    expect(box.readOnly).toBe(true);
+    expect(textsCalls(fetchMock)).toHaveLength(2);
   });
 });

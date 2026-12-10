@@ -13,9 +13,10 @@ export function useTranslated(texts: (string | null | undefined)[]): (text: stri
   const joined = texts.filter((t): t is string => !!t).join(SEPARATOR);
 
   useEffect(() => {
-    if (lang === "ja" || !joined) return;
+    // 「原文を見る」のあいだは翻訳しない（下書きを直している途中などで、AI を何度も呼ばないため）
+    if (lang === "ja" || !joined || showOriginal) return;
     ensure(lang, joined.split(SEPARATOR));
-  }, [lang, joined, ensure, tick]);
+  }, [lang, joined, showOriginal, ensure, tick]);
 
   return useCallback(
     (text: string) =>

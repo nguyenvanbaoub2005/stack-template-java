@@ -39,7 +39,6 @@ const ja = {
   "common.prev": "前へ",
   "common.next": "次へ",
   "common.pager": "ページ送り",
-  "translate.button": "翻訳する",
   "translate.translating": "翻訳中",
   "translate.note": "自動翻訳です（参考）。保存されるのは原文（日本語）で、原文が正式な記録です。",
   "translate.original": "原文を見る",
@@ -169,7 +168,6 @@ const en: Dict = {
   "common.prev": "Previous",
   "common.next": "Next",
   "common.pager": "Pagination",
-  "translate.button": "Translate to English",
   "translate.translating": "Translating…",
   "translate.note":
     "Automatic translation (for reference). The original Japanese text is what is saved, and it is the official record.",
@@ -298,7 +296,6 @@ const vi: Dict = {
   "common.prev": "Trước",
   "common.next": "Sau",
   "common.pager": "Phân trang",
-  "translate.button": "Dịch sang tiếng Việt",
   "translate.translating": "Đang dịch…",
   "translate.note":
     "Bản dịch tự động (tham khảo). Bản được lưu là bản gốc tiếng Nhật, và bản gốc mới là bản ghi chính thức.",

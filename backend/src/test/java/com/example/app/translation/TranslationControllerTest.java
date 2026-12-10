@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.app.ai.AiFeatureException;
 import com.example.app.auth.SecurityConfig;
 import com.example.app.auth.UserRepository;
-import com.example.app.handover.HandoverTranslateController;
 import com.openai.errors.OpenAIIoException;
 import java.util.List;
 import org.hamcrest.Matchers;
@@ -91,15 +90,14 @@ class TranslationControllerTest {
     when(service.translate(any(), any())).thenThrow(new AiFeatureException("翻訳した文の件数が入力と合いません。"));
     translate("{\"texts\":[\"a\"],\"lang\":\"en\"}")
         .andExpect(status().isBadGateway())
-        .andExpect(
-            jsonPath("$.message").value(HandoverTranslateController.TRANSLATE_FAILED_MESSAGE));
+        .andExpect(jsonPath("$.message").value(TranslationController.TRANSLATE_FAILED_MESSAGE));
 
     doThrow(new OpenAIIoException("secret-detail", new RuntimeException()))
         .when(service)
         .translate(any(), any());
     translate("{\"texts\":[\"a\"],\"lang\":\"en\"}")
         .andExpect(status().isGatewayTimeout())
-        .andExpect(jsonPath("$.message").value(HandoverTranslateController.AI_TIMEOUT_MESSAGE))
+        .andExpect(jsonPath("$.message").value(TranslationController.AI_TIMEOUT_MESSAGE))
         .andExpect(content().string(Matchers.not(Matchers.containsString("secret-detail"))));
   }
 }

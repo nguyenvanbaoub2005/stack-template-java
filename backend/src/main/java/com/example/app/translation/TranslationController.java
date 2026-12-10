@@ -1,7 +1,6 @@
 package com.example.app.translation;
 
 import com.example.app.ai.AiFeatureException;
-import com.example.app.handover.HandoverTranslateController;
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
 import jakarta.validation.Valid;
@@ -22,6 +21,11 @@ public class TranslationController {
 
   private static final Logger log = LoggerFactory.getLogger(TranslationController.class);
 
+  public static final String TRANSLATE_FAILED_MESSAGE = "翻訳できませんでした。しばらくしてから、もう一度お試しください。";
+  public static final String AI_TIMEOUT_MESSAGE = "AI からの応答がありませんでした。しばらくしてから、もう一度お試しください。";
+
+  public record MessageResponse(String message) {}
+
   private final TranslationService service;
 
   public TranslationController(TranslationService service) {
@@ -34,21 +38,16 @@ public class TranslationController {
   }
 
   @ExceptionHandler(OpenAIIoException.class)
-  public ResponseEntity<HandoverTranslateController.MessageResponse> aiTimeout(
-      OpenAIIoException e) {
+  public ResponseEntity<MessageResponse> aiTimeout(OpenAIIoException e) {
     log.error("OpenAI との通信に失敗しました", e);
     return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
-        .body(
-            new HandoverTranslateController.MessageResponse(
-                HandoverTranslateController.AI_TIMEOUT_MESSAGE));
+        .body(new MessageResponse(AI_TIMEOUT_MESSAGE));
   }
 
   @ExceptionHandler({OpenAIServiceException.class, AiFeatureException.class})
-  public ResponseEntity<HandoverTranslateController.MessageResponse> aiFailed(RuntimeException e) {
+  public ResponseEntity<MessageResponse> aiFailed(RuntimeException e) {
     log.error("翻訳の呼び出しに失敗しました", e);
     return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-        .body(
-            new HandoverTranslateController.MessageResponse(
-                HandoverTranslateController.TRANSLATE_FAILED_MESSAGE));
+        .body(new MessageResponse(TRANSLATE_FAILED_MESSAGE));
   }
 }

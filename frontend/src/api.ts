@@ -229,18 +229,6 @@ export async function translateTexts(
   return { ok: true, value: response.value.texts };
 }
 
-// 申し送りを、参考のために翻訳する。何も保存しない（原文が正式な記録）
-export function translateHandover(
-  draft: HandoverDraft,
-  lang: TranslateLang,
-): Promise<GenerateResult> {
-  return postAi(
-    "/api/handovers/translate",
-    { body: draft.body, missingItems: draft.missingItems, lang },
-    translate("translate.failed"),
-  );
-}
-
 export async function createHandover(input: HandoverInput): Promise<SaveResult<Handover>> {
   return toSaveResult(await postJson("/api/handovers", input));
 }
