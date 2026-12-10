@@ -79,6 +79,12 @@ class HandoverAiServiceTest {
   }
 
   @Test
+  void プロンプトに英語やベトナム語の記録を日本語にする決まりが入っている() {
+    String p = HandoverPrompts.INSTRUCTIONS;
+    assertThat(p).contains("英語やベトナム語", "必ず日本語だけ", "足さない", "刻みではなく", "居室を省かない");
+  }
+
+  @Test
   void 出力の形からStructuredOutputsのスキーマを作れる() {
     var params =
         ResponseCreateParams.builder()
