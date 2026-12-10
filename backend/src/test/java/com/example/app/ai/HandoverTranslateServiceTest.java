@@ -72,4 +72,14 @@ class HandoverTranslateServiceTest {
         .contains("号室")
         .contains("10時");
   }
+
+  @Test
+  void ベトナム語の記号が文字から離れた形で返ってきたら1文字にまとめる() {
+    // "ê" + 結合記号（グレイブ）の形 → "ề" の1文字
+    String decomposed = "vê\u0300 gia\u0302\u0301c";
+    HandoverTranslation result =
+        HandoverTranslateService.validate(new HandoverTranslation(decomposed, List.of(decomposed)));
+    assertThat(result.body()).isEqualTo("v\u1EC1 gi\u1EA5c");
+    assertThat(result.missingItems().get(0)).isEqualTo("v\u1EC1 gi\u1EA5c");
+  }
 }

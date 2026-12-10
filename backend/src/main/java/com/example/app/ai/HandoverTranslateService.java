@@ -5,6 +5,7 @@ import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
 import com.openai.models.responses.ResponseCreateParams;
 import com.openai.models.responses.StructuredResponseCreateParams;
+import java.text.Normalizer;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -65,6 +66,11 @@ public class HandoverTranslateService {
     return sb.toString();
   }
 
+  /** ベトナム語などの記号（声調）が文字から離れて表示されないように、記号つきの1文字にまとめる（NFC）。 */
+  static String normalize(String text) {
+    return Normalizer.normalize(text, Normalizer.Form.NFC).strip();
+  }
+
   /** 出力が決まりを守っているかを確かめ、指摘の空行を除いて返す。 */
   static HandoverTranslation validate(HandoverTranslation result) {
     if (result == null || result.body() == null || result.body().isBlank()) {
@@ -79,8 +85,8 @@ public class HandoverTranslateService {
     List<String> items =
         result.missingItems().stream()
             .filter(s -> s != null && !s.isBlank())
-            .map(String::strip)
+            .map(HandoverTranslateService::normalize)
             .toList();
-    return new HandoverTranslation(result.body(), items);
+    return new HandoverTranslation(normalize(result.body()), items);
   }
 }
