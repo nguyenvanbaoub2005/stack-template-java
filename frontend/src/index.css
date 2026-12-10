@@ -354,10 +354,10 @@ textarea.input {
   max-width: 420px;
   margin: 24px auto 0;
 }
-/* 広い画面では、写真の人の顔にかからないように、ログインの枠を右に寄せる */
-@media (min-width: 900px) {
+/* 広くて高い画面では、写真の人の顔にかからないように、ログインの枠を下げる（左右は中央のまま）。下げる量は margin-top で調整する */
+@media (min-width: 900px) and (min-height: 700px) {
   .auth-wrap {
-    margin-right: 4vw;
+    margin-top: 44vh;
   }
 }
 
