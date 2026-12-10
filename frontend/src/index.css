@@ -337,7 +337,7 @@ textarea.input {
   --auth-bg-opacity: 0.35;
   --auth-bg-blur: 2px;
   /* 写真の大きさ。cover は画面いっぱい（切れる）、contain は全体が入る（余白が出る）。 80% のように小さくもできる */
-  --auth-bg-size: 85%;
+  --auth-bg-size: cover;
 }
 
 .auth-bg {
