@@ -36,6 +36,18 @@ body {
   line-height: 1.7;
 }
 
+/* 日本語のフォント（Hiragino Sans）には、ベトナム語の「ố」のような2つの記号がつく文字がなく、記号がずれる。ベトナム語のときは別のフォントを先にする */
+html:lang(vi) body {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Helvetica Neue",
+    Arial,
+    "Noto Sans JP",
+    sans-serif;
+}
+
 a {
   color: inherit;
 }
