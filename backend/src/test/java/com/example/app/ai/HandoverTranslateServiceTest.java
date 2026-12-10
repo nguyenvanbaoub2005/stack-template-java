@@ -66,6 +66,10 @@ class HandoverTranslateServiceTest {
         .contains("曖昧なまま")
         .contains("同じ件数")
         .contains("職員")
-        .contains("利用者");
+        .contains("利用者")
+        .contains("日本語の文字")
+        .contains("ローマ字")
+        .contains("号室")
+        .contains("10時");
   }
 }
