@@ -13,7 +13,9 @@ import {
 } from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import Pager from "../components/Pager";
+import TranslationStatus from "../components/TranslationStatus";
 import { translate, useI18n } from "../i18n";
+import { useTranslated } from "../useTranslated";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDateTime, isoToJapanInput, japanInputToIso, nowInJapanInput } from "../format";
 
@@ -37,6 +39,12 @@ export default function CareRecordsPage() {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ items: CareRecord[]; totalPages: number } | null>(null);
   const [loadError, setLoadError] = useState(false);
+
+  // 日本語以外のときは、画面に出す文（利用者名・居室・記録・職員名）を翻訳して出す。登録・編集のフォームには、もとの文を使う
+  const tr = useTranslated([
+    ...residents.flatMap((r) => [r.name, r.room]),
+    ...(data?.items.flatMap((r) => [r.residentName, r.content, r.createdByName]) ?? []),
+  ]);
 
   const load = useCallback(async (p: number, f: { date: string; shift: Shift | "" }) => {
     try {
@@ -140,8 +148,8 @@ export default function CareRecordsPage() {
               <option value="">{t("records.choose")}</option>
               {residents.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}
-                  {r.room ? `（${r.room}）` : ""}
+                  {tr(r.name)}
+                  {r.room ? `（${tr(r.room)}）` : ""}
                 </option>
               ))}
             </select>
@@ -193,6 +201,7 @@ export default function CareRecordsPage() {
         </form>
       </Card>
       <Card title={t("records.list")}>
+        <TranslationStatus />
         <form
           className="filter-row"
           onSubmit={(e) => {
@@ -235,10 +244,10 @@ export default function CareRecordsPage() {
           {data?.items.map((r) => (
             <li key={r.id} className="list-item">
               <div className="list-title">
-                {r.residentName}　{formatDateTime(r.recordedAt)}　{t(`shift.${r.shift}`)}
+                {tr(r.residentName)}　{formatDateTime(r.recordedAt)}　{t(`shift.${r.shift}`)}
               </div>
-              <div>{r.content}</div>
-              <div className="muted">{t("records.createdBy", { name: r.createdByName })}</div>
+              <div>{tr(r.content)}</div>
+              <div className="muted">{t("records.createdBy", { name: tr(r.createdByName) })}</div>
               <div className="form-actions">
                 <Button variant="secondary" onClick={() => startEdit(r)}>
                   {t("common.edit")}

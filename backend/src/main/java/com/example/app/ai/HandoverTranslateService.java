@@ -57,7 +57,7 @@ public class HandoverTranslateService {
   }
 
   /**
-   * 履歴の一覧の抜粋を、まとめて翻訳する（入力と同じ件数・同じ順番で返す）。何も保存しない。
+   * 短い文を、まとめて翻訳する（入力と同じ件数・同じ順番で返す）。何も保存しない（覚えるのは TranslationService）。
    *
    * @param lang 翻訳先。"en" か "vi"
    */
@@ -92,7 +92,7 @@ public class HandoverTranslateService {
     StringBuilder sb = new StringBuilder();
     sb.append("翻訳先：").append("vi".equals(lang) ? "ベトナム語" : "英語").append("\n\n");
     for (int i = 0; i < texts.size(); i++) {
-      sb.append(i + 1).append(". ").append(texts.get(i)).append("\n");
+      sb.append("=== ").append(i + 1).append(" ===\n").append(texts.get(i)).append("\n");
     }
     return sb.toString();
   }

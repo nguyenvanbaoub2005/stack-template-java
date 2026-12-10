@@ -477,3 +477,12 @@ textarea.input {
   margin: 4px 0 10px;
   overflow-wrap: anywhere;
 }
+
+/* 画面の上に置く、翻訳の状態 */
+.translation-status {
+  margin-bottom: 12px;
+}
+
+.translation-status p {
+  margin: 0 0 8px;
+}

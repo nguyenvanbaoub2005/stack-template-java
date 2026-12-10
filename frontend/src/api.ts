@@ -212,13 +212,13 @@ export type TranslateLang = "en" | "vi";
 
 export type TranslateTextsResult = { ok: true; value: string[] } | { ok: false; message: string };
 
-// 履歴の一覧の抜粋（1ページ分）を、まとめて翻訳する。何も保存しない。入力と同じ件数・同じ順番で返る
+// 画面に出す文（1画面分。最大100件）を、まとめて翻訳する。元のデータは変えない。入力と同じ件数・同じ順番で返る
 export async function translateTexts(
   texts: string[],
   lang: TranslateLang,
 ): Promise<TranslateTextsResult> {
   const response = await postAi<{ texts: string[] }>(
-    "/api/handovers/translate/texts",
+    "/api/translate/texts",
     { texts, lang },
     translate("translate.failed"),
   );

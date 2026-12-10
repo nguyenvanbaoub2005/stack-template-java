@@ -124,7 +124,7 @@ class HandoverTranslateServiceTest {
   @Test
   void 抜粋の入力に番号と翻訳先が入り_プロンプトに決まりが入っている() {
     String input = HandoverTranslateService.toTextsInput(List.of("一つ目", "二つ目"), "vi");
-    assertThat(input).contains("ベトナム語").contains("1. 一つ目").contains("2. 二つ目");
+    assertThat(input).contains("ベトナム語").contains("=== 1 ===\n一つ目").contains("=== 2 ===\n二つ目");
     assertThat(HandoverTranslatePrompts.TEXTS_INSTRUCTIONS)
         .contains("同じ件数・同じ順番", "足さない", "日本語の文字", "ローマ字", "切れたまま訳す");
   }
