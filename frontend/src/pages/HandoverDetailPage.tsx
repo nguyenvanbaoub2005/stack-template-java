@@ -47,8 +47,10 @@ export default function HandoverDetailPage() {
     };
   }, [id]);
 
+  // 表示言語が日本語以外のときは、開いたとき・言語を変えたときに、自動で翻訳する
   const translation = useTranslation(
     handover ? { body: handover.body, missingItems: handover.missingItems } : null,
+    true,
   );
 
   if (notFound) return <NotFoundPage />;

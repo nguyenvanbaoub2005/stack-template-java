@@ -57,22 +57,21 @@ afterEach(() => {
 });
 
 describe("申し送りの翻訳（同じ場所の文字を入れ替える）", () => {
-  it("日本語のときは、翻訳のボタンが出ない", async () => {
+  it("日本語のときは、翻訳のボタンが出ず、翻訳も呼ばない", async () => {
     useLang("ja");
-    stubFetch(() => res(200, detail));
+    const fetchMock = stubFetch(() => res(200, detail));
     renderDetail();
     expect(await screen.findByText("原文の本文")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Translate|翻訳する/ })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([p]) => p === "/api/handovers/translate")).toBe(false);
   });
 
-  it("詳細画面：翻訳すると本文と指摘がその場で入れ替わり、原文に戻せる", async () => {
+  it("詳細画面：日本語以外のとき、開くと自動で翻訳され、本文と指摘がその場で入れ替わる", async () => {
     useLang("en");
     const fetchMock = stubFetch((path) =>
       path === "/api/handovers/translate" ? res(200, translated) : res(200, detail),
     );
     renderDetail();
-    expect(await screen.findByText("原文の本文")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
 
     expect(await screen.findByText("Translated body")).toBeInTheDocument();
     expect(screen.getByText("Mr. Sato: no sleep record.")).toBeInTheDocument();
@@ -80,33 +79,53 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     expect(screen.queryByText("佐藤さん：睡眠の記録がありません。")).not.toBeInTheDocument();
     expect(screen.getByText(/Automatic translation/)).toBeInTheDocument();
 
-    const call = fetchMock.mock.calls.find(([p]) => p === "/api/handovers/translate");
-    expect(JSON.parse((call?.[1] as RequestInit).body as string)).toEqual({
+    const calls = fetchMock.mock.calls.filter(([p]) => p === "/api/handovers/translate");
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse((calls[0][1] as RequestInit).body as string)).toEqual({
       body: "原文の本文",
       missingItems: ["佐藤さん：睡眠の記録がありません。"],
       lang: "en",
     });
+  });
+
+  it("詳細画面：原文に戻したあとは自動で翻訳し直さず、もう一度押しても API は呼ばない", async () => {
+    useLang("en");
+    const fetchMock = stubFetch((path) =>
+      path === "/api/handovers/translate" ? res(200, translated) : res(200, detail),
+    );
+    renderDetail();
+    await screen.findByText("Translated body");
 
     fireEvent.click(screen.getByRole("button", { name: "Show the original" }));
     expect(screen.getByText("原文の本文")).toBeInTheDocument();
     expect(screen.queryByText("Translated body")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+    expect(await screen.findByText("Translated body")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([p]) => p === "/api/handovers/translate")).toHaveLength(1);
   });
 
-  it("失敗したときは、エラーを出して原文のまま、もう一度押せる", async () => {
+  it("詳細画面：失敗したときは、エラーと原文を出し（自動では呼び直さず）、押すと呼び直せる", async () => {
     useLang("vi");
-    stubFetch((path) =>
-      path === "/api/handovers/translate"
+    let fail = true;
+    const fetchMock = stubFetch((path) => {
+      if (path !== "/api/handovers/translate") return res(200, detail);
+      return fail
         ? res(502, { message: "翻訳できませんでした。しばらくしてから、もう一度お試しください。" })
-        : res(200, detail),
-    );
+        : res(200, { body: "Nội dung dịch", missingItems: [] });
+    });
     renderDetail();
-    await screen.findByText("原文の本文");
-    fireEvent.click(screen.getByRole("button", { name: "Dịch sang tiếng Việt" }));
     expect(await screen.findByText("Không dịch được. Vui lòng thử lại sau.")).toBeInTheDocument();
     expect(screen.getByText("原文の本文")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Dịch sang tiếng Việt" })).toBeEnabled(),
     );
+    expect(fetchMock.mock.calls.filter(([p]) => p === "/api/handovers/translate")).toHaveLength(1);
+
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Dịch sang tiếng Việt" }));
+    expect(await screen.findByText("Nội dung dịch")).toBeInTheDocument();
+    expect(screen.queryByText("Không dịch được. Vui lòng thử lại sau.")).not.toBeInTheDocument();
   });
 
   it("作成画面：翻訳が入力欄に入って読むだけになり、保存するのは原文", async () => {
