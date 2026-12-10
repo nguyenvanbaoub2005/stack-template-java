@@ -10,11 +10,12 @@ import {
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
+import TranslationView from "../components/TranslationView";
 import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 export default function HandoverDetailPage() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const { id = "" } = useParams();
   const [handover, setHandover] = useState<Handover | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -138,6 +139,12 @@ export default function HandoverDetailPage() {
           </ul>
         )}
       </Card>
+      {!editing && (
+        <TranslationView
+          key={`${lang}:${handover.body}`}
+          draft={{ body: handover.body, missingItems: handover.missingItems }}
+        />
+      )}
     </>
   );
 }

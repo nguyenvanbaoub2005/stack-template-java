@@ -8,11 +8,12 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import TranslationView from "../components/TranslationView";
 import { useI18n } from "../i18n";
 import { todayInJapan } from "../format";
 
 export default function HandoverNewPage() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [date, setDate] = useState(todayInJapan());
   const [shift, setShift] = useState<Shift>("DAY");
   const [generating, setGenerating] = useState(false);
@@ -136,6 +137,10 @@ export default function HandoverNewPage() {
               </ul>
             )}
           </Card>
+          <TranslationView
+            key={`${lang}:${body}`}
+            draft={{ body, missingItems: draft.missingItems }}
+          />
           <ErrorText>{errors.form ?? errors.date ?? errors.shift}</ErrorText>
           <div className="form-actions">
             <Button onClick={() => void onSave()} disabled={saving}>
