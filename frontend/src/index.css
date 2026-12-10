@@ -340,6 +340,8 @@ textarea.input {
   --auth-bg-size: cover;
   /* ログインの枠を、真ん中から上にずらす量 */
   --auth-card-up: 40px;
+  /* ログインの枠の白い背景の濃さ（1 で真っ白、小さいほど写真が透ける） */
+  --auth-card-opacity: 0.8;
 }
 
 .auth-bg {
@@ -361,6 +363,11 @@ textarea.input {
   flex-direction: column;
   justify-content: center;
 }
+.auth-wrap .card {
+  background: rgb(255 255 255 / var(--auth-card-opacity));
+  backdrop-filter: blur(6px);
+}
+
 .auth-wrap h2 {
   font-size: 20px;
 }
