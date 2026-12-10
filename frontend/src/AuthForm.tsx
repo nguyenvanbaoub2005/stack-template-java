@@ -44,6 +44,7 @@ export default function AuthForm({
 
   return (
     <div className="auth-wrap">
+      <div className="auth-bg" aria-hidden />
       <Card>
         <form onSubmit={onSubmit}>
           <h2>{mode === "signup" ? t("auth.signup") : t("auth.login")}</h2>

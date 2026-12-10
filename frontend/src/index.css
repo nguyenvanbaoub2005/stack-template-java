@@ -332,6 +332,24 @@ textarea.input {
 }
 
 /* ログイン・登録 */
+/* ログイン・登録の背景の写真。濃さとぼかしは、ここの変数で調整する */
+:root {
+  --auth-bg-opacity: 0.35;
+  --auth-bg-blur: 2px;
+}
+
+.auth-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/login-bg.jpg") center / cover no-repeat;
+  opacity: var(--auth-bg-opacity);
+  filter: blur(var(--auth-bg-blur));
+  /* ぼかしで、ふちが白く抜けないように、少し大きくする */
+  transform: scale(1.05);
+  pointer-events: none;
+}
+
 .auth-wrap {
   max-width: 420px;
   margin: 24px auto 0;
