@@ -522,3 +522,9 @@ textarea.input {
 .translation-status p {
   margin: 0 0 8px;
 }
+
+/* ホームの使い方の一覧 */
+.home-steps {
+  padding-left: 0;
+  list-style: none;
+}

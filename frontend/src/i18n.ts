@@ -69,6 +69,14 @@ const ja = {
   "auth.loginFailed": "メールアドレスかパスワードが違います。",
   "home.title": "ホーム",
   "home.loggedIn": "{name} さんがログインしています。",
+  "home.intro":
+    "介護施設のケア記録（走り書き）から、次のシフトに渡す申し送り文を AI で作るアプリです。緊急性の高い順に整理し、記録の抜け漏れも指摘します。",
+  "home.stepsTitle": "使い方",
+  "home.step1": "利用者（入居者）を登録します。",
+  "home.step2": "シフトごとのケア記録を入力します。",
+  "home.step3":
+    "日付とシフトを選ぶと、AI が申し送り文と記録の抜け漏れの指摘を作ります。確認・修正して保存します。",
+  "home.step4": "保存した申し送りを、職員みんなで見られます。",
   "notFound.title": "見つかりません",
   "notFound.text": "消されたか、ほかの人のものか、URL が違います。URL を確かめてください。",
   "residents.title": "利用者一覧",
@@ -199,6 +207,14 @@ const en: Dict = {
   "auth.loginFailed": "The email address or password is wrong.",
   "home.title": "Home",
   "home.loggedIn": "Logged in as {name}.",
+  "home.intro":
+    "Turn a care facility's quick care notes into a handover for the next shift with AI. It sorts items by urgency and points out what is missing in the records.",
+  "home.stepsTitle": "How to use",
+  "home.step1": "Register the residents.",
+  "home.step2": "Enter the care records for each shift.",
+  "home.step3":
+    "Choose a date and shift, and the AI creates the handover text and points out missing items in the records. Check and fix it, then save.",
+  "home.step4": "All staff can read the saved handovers.",
   "notFound.title": "Not found",
   "notFound.text":
     "It was deleted, belongs to someone else, or the URL is wrong. Please check the URL.",
@@ -327,6 +343,14 @@ const vi: Dict = {
   "auth.loginFailed": "Email hoặc mật khẩu không đúng.",
   "home.title": "Trang chủ",
   "home.loggedIn": "Đang đăng nhập với tên {name}.",
+  "home.intro":
+    "Tạo bản bàn giao cho ca sau bằng AI từ các ghi chép chăm sóc nhanh của cơ sở. Nội dung được sắp theo mức khẩn cấp, và chỉ ra những mục còn thiếu trong ghi chép.",
+  "home.stepsTitle": "Cách dùng",
+  "home.step1": "Đăng ký các cư dân.",
+  "home.step2": "Nhập ghi chép chăm sóc cho từng ca.",
+  "home.step3":
+    "Chọn ngày và ca, AI sẽ tạo nội dung bàn giao và chỉ ra mục còn thiếu trong ghi chép. Kiểm tra, sửa rồi lưu.",
+  "home.step4": "Toàn bộ nhân viên có thể xem các bản bàn giao đã lưu.",
   "notFound.title": "Không tìm thấy",
   "notFound.text":
     "Dữ liệu đã bị xóa, thuộc về người khác hoặc URL sai. Vui lòng kiểm tra lại URL.",
