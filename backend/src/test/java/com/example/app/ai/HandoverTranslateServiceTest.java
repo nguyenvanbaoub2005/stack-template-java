@@ -126,6 +126,6 @@ class HandoverTranslateServiceTest {
     String input = HandoverTranslateService.toTextsInput(List.of("一つ目", "二つ目"), "vi");
     assertThat(input).contains("ベトナム語").contains("=== 1 ===\n一つ目").contains("=== 2 ===\n二つ目");
     assertThat(HandoverTranslatePrompts.TEXTS_INSTRUCTIONS)
-        .contains("同じ件数・同じ順番", "足さない", "日本語の文字", "ローマ字", "切れたまま訳す");
+        .contains("同じ件数・同じ順番", "足さない", "日本語の文字", "ローマ字", "切れたまま訳す", "Sato Ryoko-san", "長音記号");
   }
 }

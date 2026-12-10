@@ -3,7 +3,7 @@ import { translateTexts } from "./api";
 import { useI18n, type Lang } from "./i18n";
 import { TranslationContext, cacheKey, type TranslationContextValue } from "./translationContext";
 
-const STORAGE_KEY = "translation-cache-v1";
+const STORAGE_KEY = "translation-cache-v2";
 // 1回の API で送る文の最大数と、1文の最大の長さ（バックエンドの上限と同じ）
 const CHUNK_SIZE = 100;
 const TEXT_MAX = 1000;

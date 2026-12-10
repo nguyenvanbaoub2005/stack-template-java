@@ -62,10 +62,14 @@ public class TranslationService {
     return hashes.stream().map(known::get).toList();
   }
 
+  /** 翻訳のプロンプトを変えたら、この番号を上げる。古い翻訳を、覚えている表から使わなくなる。 */
+  static final String PROMPT_VERSION = "v2";
+
   static String hash(String text) {
     try {
       byte[] digest =
-          MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+          MessageDigest.getInstance("SHA-256")
+              .digest((PROMPT_VERSION + "\n" + text).getBytes(StandardCharsets.UTF_8));
       return HexFormat.of().formatHex(digest);
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);

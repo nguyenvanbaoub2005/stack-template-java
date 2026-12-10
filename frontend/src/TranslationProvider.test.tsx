@@ -88,7 +88,7 @@ describe("TranslationProvider / useTranslated", () => {
     const fetchMock = stubTranslate();
     const first = renderProbe(["あ"]);
     await screen.findByText("EN:あ");
-    await waitFor(() => expect(sessionStorage.getItem("translation-cache-v1")).toContain("EN:あ"));
+    await waitFor(() => expect(sessionStorage.getItem("translation-cache-v2")).toContain("EN:あ"));
     first.unmount();
 
     renderProbe(["あ"]);
