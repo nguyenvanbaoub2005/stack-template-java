@@ -336,17 +336,17 @@ textarea.input {
 :root {
   --auth-bg-opacity: 0.35;
   --auth-bg-blur: 2px;
+  /* 写真の大きさ。cover は画面いっぱい（切れる）、contain は全体が入る（余白が出る）。 80% のように小さくもできる */
+  --auth-bg-size: cover;
 }
 
 .auth-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url("/login-bg.jpg") center / cover no-repeat;
+  background: url("/login-bg.jpg") center / var(--auth-bg-size) no-repeat;
   opacity: var(--auth-bg-opacity);
   filter: blur(var(--auth-bg-blur));
-  /* ぼかしで、ふちが白く抜けないように、少し大きくする */
-  transform: scale(1.05);
   pointer-events: none;
 }
 
