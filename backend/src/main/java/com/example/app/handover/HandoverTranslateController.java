@@ -41,6 +41,13 @@ public class HandoverTranslateController {
     return new HandoverTranslateResponse(result.body(), result.missingItems());
   }
 
+  @PostMapping("/texts")
+  public HandoverTranslateTextsResponse translateTexts(
+      @Valid @RequestBody HandoverTranslateTextsRequest request) {
+    return new HandoverTranslateTextsResponse(
+        service.translateTexts(request.texts(), request.lang()));
+  }
+
   @ExceptionHandler(OpenAIIoException.class)
   public ResponseEntity<MessageResponse> aiTimeout(OpenAIIoException e) {
     log.error("OpenAI との通信に失敗しました", e);

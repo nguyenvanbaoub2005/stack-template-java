@@ -123,7 +123,8 @@ Relations: handovers.created_by → users.id（多対1）。handovers は reside
 | POST | /api/handovers/generate | 必要 | **AI を呼ぶ API。** 選んだ日付・シフトのケア記録を利用者ごとにまとめて AI に送り、申し送り文と抜け漏れの指摘を作る。**保存はしない。** 記録が0件なら AI を呼ばず 422（「対象の記録がありません」）。AI の呼び出しに失敗したら 502（エラーメッセージ） | `{ date, shift }`（どちらも必須） | 200 `{ body, missingItems: ["佐藤 花子さん：睡眠、服薬の記録がありません。", "..."] }` |
 | POST | /api/handovers | 必要 | 職員が確認・修正した申し送りを保存する。`createdBy` はログイン中の職員 | `{ date, shift, body, missingItems }`（body 必須800文字まで、missingItems は文字列の配列） | 201 `{ id, date, shift, body, missingItems, createdByName, createdAt, updatedAt }` |
 | POST | /api/handovers/translate | 必要 | **AI を呼ぶ API。** 申し送りの本文と抜け漏れの指摘を、参考のために英語（`en`）かベトナム語（`vi`）に翻訳する。**何も保存しない。** 原文（日本語）が正式な記録。AI の呼び出しに失敗したら 502、タイムアウトは 504（固定メッセージ） | `{ body, missingItems, lang }`（body 必須800文字まで、lang は `en` か `vi`） | 200 `{ body, missingItems }` |
-| GET | /api/handovers | 必要 | 保存した申し送りの履歴（対象日の新しい順、同じ日は作成日時の新しい順、1ページ20件）。他の職員が作ったものも含む | クエリ `page` | `{ items: [{ id, date, shift, createdByName, createdAt }], page, totalPages, totalItems }` |
+| POST | /api/handovers/translate/texts | 必要 | **AI を呼ぶ API。** 履歴の一覧に出す抜粋（最大20件。1ページ分）を、参考のために英語（`en`）かベトナム語（`vi`）にまとめて翻訳する。入力と同じ件数・同じ順番で返す。**何も保存しない。** 失敗したら 502、タイムアウトは 504（固定メッセージ） | `{ texts, lang }`（texts は1〜20件で、各300文字まで。lang は `en` か `vi`） | 200 `{ texts }` |
+| GET | /api/handovers | 必要 | 保存した申し送りの履歴（対象日の新しい順、同じ日は作成日時の新しい順、1ページ20件）。他の職員が作ったものも含む | クエリ `page` | `{ items: [{ id, date, shift, createdByName, createdAt, excerpt }], page, totalPages, totalItems }`（`excerpt` は本文の先頭100文字。改行は空白にし、長ければ「…」をつける） |
 | GET | /api/handovers/{id} | 必要 | 申し送りの詳細（本文と抜け漏れの指摘） | — | 200 `{ id, date, shift, body, missingItems, createdByName, createdAt, updatedAt }` |
 | PUT | /api/handovers/{id} | 必要 | 保存済みの申し送りの本文を編集する。`missingItems` は変更しない | `{ body }`（必須800文字まで） | 200 詳細と同じ |
 | DELETE | /api/handovers/{id} | 必要 | 申し送りの削除 | — | 204 |

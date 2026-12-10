@@ -210,6 +210,25 @@ export function generateHandover(date: string, shift: Shift): Promise<GenerateRe
 
 export type TranslateLang = "en" | "vi";
 
+export type TranslateTextsResult = { ok: true; value: string[] } | { ok: false; message: string };
+
+// 履歴の一覧の抜粋（1ページ分）を、まとめて翻訳する。何も保存しない。入力と同じ件数・同じ順番で返る
+export async function translateTexts(
+  texts: string[],
+  lang: TranslateLang,
+): Promise<TranslateTextsResult> {
+  const response = await postAi<{ texts: string[] }>(
+    "/api/handovers/translate/texts",
+    { texts, lang },
+    translate("translate.failed"),
+  );
+  if (!response.ok) return response;
+  if (response.value.texts.length !== texts.length) {
+    return { ok: false, message: translate("translate.failed") };
+  }
+  return { ok: true, value: response.value.texts };
+}
+
 // 申し送りを、参考のために翻訳する。何も保存しない（原文が正式な記録）
 export function translateHandover(
   draft: HandoverDraft,
@@ -232,6 +251,8 @@ export type HandoverListItem = {
   shift: Shift;
   createdByName: string;
   createdAt: string;
+  // 本文の先頭（改行を空白にして、長ければ「…」で切ったもの）
+  excerpt: string;
 };
 
 export function fetchHandovers(page: number): Promise<Page<HandoverListItem>> {

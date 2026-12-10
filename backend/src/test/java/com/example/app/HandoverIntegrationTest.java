@@ -174,7 +174,8 @@ class HandoverIntegrationTest {
         .perform(get("/api/handovers").with(other))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items[0].id").value(Long.parseLong(id)))
-        .andExpect(jsonPath("$.items[0].createdByName").value("申し送り職員"));
+        .andExpect(jsonPath("$.items[0].createdByName").value("申し送り職員"))
+        .andExpect(jsonPath("$.items[0].excerpt").value("履歴の本文"));
     mockMvc
         .perform(get("/api/handovers/" + id).with(other))
         .andExpect(status().isOk())

@@ -56,6 +56,60 @@ public class HandoverTranslateService {
     }
   }
 
+  /**
+   * 履歴の一覧の抜粋を、まとめて翻訳する（入力と同じ件数・同じ順番で返す）。何も保存しない。
+   *
+   * @param lang 翻訳先。"en" か "vi"
+   */
+  public List<String> translateTexts(List<String> texts, String lang) {
+    if (aiClient.isMock()) {
+      return HandoverTranslateMock.texts(lang, texts.size()).texts();
+    }
+    try {
+      StructuredResponseCreateParams<TextsTranslation> params =
+          ResponseCreateParams.builder()
+              .model(aiClient.model())
+              .instructions(HandoverTranslatePrompts.TEXTS_INSTRUCTIONS)
+              .input(toTextsInput(texts, lang))
+              .text(TextsTranslation.class)
+              .build();
+      TextsTranslation result =
+          aiClient.client().responses().create(params).output().stream()
+              .flatMap(item -> item.message().stream())
+              .flatMap(message -> message.content().stream())
+              .flatMap(content -> content.outputText().stream())
+              .findFirst()
+              .orElseThrow(() -> new AiFeatureException("AI の出力がありません。"));
+      return validateTexts(result, texts.size());
+    } catch (OpenAIIoException | OpenAIServiceException | AiFeatureException e) {
+      throw e;
+    } catch (OpenAIException | IllegalStateException e) {
+      throw new AiFeatureException("AI の呼び出しを完了できませんでした。", e);
+    }
+  }
+
+  static String toTextsInput(List<String> texts, String lang) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("翻訳先：").append("vi".equals(lang) ? "ベトナム語" : "英語").append("\n\n");
+    for (int i = 0; i < texts.size(); i++) {
+      sb.append(i + 1).append(". ").append(texts.get(i)).append("\n");
+    }
+    return sb.toString();
+  }
+
+  /** 件数が入力と同じで、空の文がないことを確かめる。順番は件数と番号で守らせている。 */
+  static List<String> validateTexts(TextsTranslation result, int expectedCount) {
+    if (result == null || result.texts() == null || result.texts().size() != expectedCount) {
+      throw new AiFeatureException("翻訳した文の件数が入力と合いません。");
+    }
+    List<String> normalized =
+        result.texts().stream().map(t -> t == null ? "" : normalize(t)).toList();
+    if (normalized.stream().anyMatch(String::isEmpty)) {
+      throw new AiFeatureException("翻訳した文に空のものがあります。");
+    }
+    return normalized;
+  }
+
   static String toInputText(String body, List<String> missingItems, String lang) {
     StringBuilder sb = new StringBuilder();
     sb.append("翻訳先：").append("vi".equals(lang) ? "ベトナム語" : "英語").append("\n\n");

@@ -33,5 +33,12 @@ public final class HandoverTranslateMock {
         vi ? VI_BODY : EN_BODY, java.util.Collections.nCopies(missingCount, line));
   }
 
+  /** 抜粋をまとめて翻訳するときの、決まった出力（件数は入力と同じ）。 */
+  public static TextsTranslation texts(String lang, int count) {
+    String label = "vi".equals(lang) ? "Bản dịch mẫu" : "Mock translation";
+    return new TextsTranslation(
+        java.util.stream.IntStream.rangeClosed(1, count).mapToObj(i -> label + " " + i).toList());
+  }
+
   private HandoverTranslateMock() {}
 }
