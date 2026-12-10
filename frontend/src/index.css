@@ -338,6 +338,8 @@ textarea.input {
   --auth-bg-blur: 2px;
   /* 写真の大きさ。cover は画面いっぱい（切れる）、contain は全体が入る（余白が出る）。 80% のように小さくもできる */
   --auth-bg-size: cover;
+  /* ログインの枠を、真ん中から上にずらす量 */
+  --auth-card-up: 40px;
 }
 
 .auth-bg {
@@ -353,7 +355,7 @@ textarea.input {
 /* ログイン・登録の枠は、画面（ヘッダーの下）の真ん中に置く。160px はヘッダーなどの高さの目安 */
 .auth-wrap {
   max-width: 420px;
-  min-height: calc(100vh - 160px);
+  min-height: calc(100vh - 160px - var(--auth-card-up) * 2);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
