@@ -350,17 +350,15 @@ textarea.input {
   pointer-events: none;
 }
 
+/* ログイン・登録の枠は、画面（ヘッダーの下）の真ん中に置く。160px はヘッダーなどの高さの目安 */
 .auth-wrap {
   max-width: 420px;
-  margin: 24px auto 0;
+  min-height: calc(100vh - 160px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
-/* 広くて高い画面では、写真の人の顔にかからないように、ログインの枠を下げる（左右は中央のまま）。下げる量は margin-top で調整する */
-@media (min-width: 900px) and (min-height: 700px) {
-  .auth-wrap {
-    margin-top: 44vh;
-  }
-}
-
 .auth-wrap h2 {
   font-size: 20px;
 }
