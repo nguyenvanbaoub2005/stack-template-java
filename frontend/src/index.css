@@ -342,6 +342,9 @@ textarea.input {
   --auth-card-up: 40px;
   /* ログインの枠の白い背景の濃さ（1 で真っ白、小さいほど写真が透ける） */
   --auth-card-opacity: 0.8;
+  /* ログインの枠の幅と、中の余白 */
+  --auth-card-width: 500px;
+  --auth-card-padding: 36px;
 }
 
 .auth-bg {
@@ -356,7 +359,7 @@ textarea.input {
 
 /* ログイン・登録の枠は、画面（ヘッダーの下）の真ん中に置く。160px はヘッダーなどの高さの目安 */
 .auth-wrap {
-  max-width: 420px;
+  max-width: var(--auth-card-width);
   min-height: calc(100vh - 160px - var(--auth-card-up) * 2);
   margin: 0 auto;
   display: flex;
@@ -366,6 +369,7 @@ textarea.input {
 .auth-wrap .card {
   background: rgb(255 255 255 / var(--auth-card-opacity));
   backdrop-filter: blur(6px);
+  padding: var(--auth-card-padding);
 }
 
 .auth-wrap h2 {
