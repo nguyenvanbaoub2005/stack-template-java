@@ -8,7 +8,7 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
-import TranslateControls from "../components/TranslateControls";
+import { TranslateButton, TranslateNotice } from "../components/TranslateControls";
 import { useTranslation } from "../components/useTranslation";
 import { useI18n } from "../i18n";
 import { todayInJapan } from "../format";
@@ -126,7 +126,7 @@ export default function HandoverNewPage() {
                 aria-invalid={!!errors.body}
               />
             </Field>
-            <TranslateControls translation={translation} />
+            <TranslateNotice translation={translation} />
           </Card>
           <Card title={t("handoverNew.missingCard")}>
             {(translation.result?.missingItems ?? draft.missingItems).length === 0 ? (
@@ -149,6 +149,7 @@ export default function HandoverNewPage() {
             <Button variant="secondary" onClick={onDiscard} disabled={saving}>
               {t("handoverNew.discard")}
             </Button>
+            <TranslateButton translation={translation} />
           </div>
         </>
       )}

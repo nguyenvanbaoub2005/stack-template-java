@@ -10,7 +10,7 @@ import {
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
-import TranslateControls from "../components/TranslateControls";
+import { TranslateButton, TranslateNotice } from "../components/TranslateControls";
 import { useTranslation } from "../components/useTranslation";
 import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
@@ -116,7 +116,7 @@ export default function HandoverDetailPage() {
         ) : (
           <>
             <p className="handover-text">{translation.result?.body ?? handover.body}</p>
-            <TranslateControls translation={translation} />
+            <TranslateNotice translation={translation} />
             <div className="form-actions">
               <Button variant="secondary" onClick={startEdit}>
                 {t("common.edit")}
@@ -128,6 +128,7 @@ export default function HandoverDetailPage() {
                   void navigate("/handovers");
                 }}
               />
+              <TranslateButton translation={translation} />
             </div>
           </>
         )}
