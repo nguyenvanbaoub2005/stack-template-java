@@ -9,6 +9,8 @@ export type Translation = {
   error: string;
   // 翻訳が出ているとき、その中身。出ていなければ null（原文を出す）
   result: HandoverDraft | null;
+  // 覚えている翻訳があるか（「原文を見る」で隠しているときも true）
+  cached: boolean;
   translate: () => Promise<void>;
   showOriginal: () => void;
 };
@@ -62,6 +64,7 @@ export function useTranslation(draft: HandoverDraft | null, auto = false): Trans
     busy,
     error: hidden ? "" : (entry?.error ?? ""),
     result: hidden ? null : (entry?.result ?? null),
+    cached: !!entry?.result,
     translate,
     showOriginal: () => setDismissed(key),
   };

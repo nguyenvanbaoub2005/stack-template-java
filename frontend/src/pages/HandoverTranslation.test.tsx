@@ -100,7 +100,9 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     expect(screen.getByText("原文の本文")).toBeInTheDocument();
     expect(screen.queryByText("Translated body")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+    // 自動で翻訳するので、「Translate to English」のボタンは出ない。「翻訳を見る」で、覚えている翻訳を出す
+    expect(screen.queryByRole("button", { name: "Translate to English" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show the translation" }));
     expect(await screen.findByText("Translated body")).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([p]) => p === "/api/handovers/translate")).toHaveLength(1);
   });
@@ -117,13 +119,12 @@ describe("申し送りの翻訳（同じ場所の文字を入れ替える）", (
     renderDetail();
     expect(await screen.findByText("Không dịch được. Vui lòng thử lại sau.")).toBeInTheDocument();
     expect(screen.getByText("原文の本文")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Dịch sang tiếng Việt" })).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Dịch lại" })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Dịch sang tiếng Việt" })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([p]) => p === "/api/handovers/translate")).toHaveLength(1);
 
     fail = false;
-    fireEvent.click(screen.getByRole("button", { name: "Dịch sang tiếng Việt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dịch lại" }));
     expect(await screen.findByText("Nội dung dịch")).toBeInTheDocument();
     expect(screen.queryByText("Không dịch được. Vui lòng thử lại sau.")).not.toBeInTheDocument();
   });

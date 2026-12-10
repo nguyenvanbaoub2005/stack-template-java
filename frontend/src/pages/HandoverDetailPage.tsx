@@ -130,7 +130,7 @@ export default function HandoverDetailPage() {
                   void navigate("/handovers");
                 }}
               />
-              <TranslateButton translation={translation} />
+              <TranslateButton translation={translation} auto />
             </div>
           </>
         )}
