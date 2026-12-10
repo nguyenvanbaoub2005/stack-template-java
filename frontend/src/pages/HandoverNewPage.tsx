@@ -8,12 +8,13 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
-import TranslationView from "../components/TranslationView";
+import TranslateControls from "../components/TranslateControls";
+import { useTranslation } from "../components/useTranslation";
 import { useI18n } from "../i18n";
 import { todayInJapan } from "../format";
 
 export default function HandoverNewPage() {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const [date, setDate] = useState(todayInJapan());
   const [shift, setShift] = useState<Shift>("DAY");
   const [generating, setGenerating] = useState(false);
@@ -24,6 +25,7 @@ export default function HandoverNewPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
+  const translation = useTranslation(draft ? { body, missingItems: draft.missingItems } : null);
 
   async function onGenerate(event: React.FormEvent) {
     event.preventDefault();
@@ -118,18 +120,20 @@ export default function HandoverNewPage() {
               <textarea
                 id="handoverBody"
                 className="input textarea handover-body"
-                value={body}
+                value={translation.result?.body ?? body}
+                readOnly={!!translation.result}
                 onChange={(e) => setBody(e.target.value)}
                 aria-invalid={!!errors.body}
               />
             </Field>
+            <TranslateControls translation={translation} />
           </Card>
           <Card title={t("handoverNew.missingCard")}>
-            {draft.missingItems.length === 0 ? (
+            {(translation.result?.missingItems ?? draft.missingItems).length === 0 ? (
               <p className="muted">{t("handoverNew.noMissing")}</p>
             ) : (
               <ul className="list" aria-label={t("handoverNew.missingLabel")}>
-                {draft.missingItems.map((item, i) => (
+                {(translation.result?.missingItems ?? draft.missingItems).map((item, i) => (
                   <li key={i} className="list-item">
                     {item}
                   </li>
@@ -137,10 +141,6 @@ export default function HandoverNewPage() {
               </ul>
             )}
           </Card>
-          <TranslationView
-            key={`${lang}:${body}`}
-            draft={{ body, missingItems: draft.missingItems }}
-          />
           <ErrorText>{errors.form ?? errors.date ?? errors.shift}</ErrorText>
           <div className="form-actions">
             <Button onClick={() => void onSave()} disabled={saving}>

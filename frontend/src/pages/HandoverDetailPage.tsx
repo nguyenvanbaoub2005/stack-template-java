@@ -10,12 +10,13 @@ import {
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
-import TranslationView from "../components/TranslationView";
+import TranslateControls from "../components/TranslateControls";
+import { useTranslation } from "../components/useTranslation";
 import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 export default function HandoverDetailPage() {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const { id = "" } = useParams();
   const [handover, setHandover] = useState<Handover | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -45,6 +46,10 @@ export default function HandoverDetailPage() {
       cancelled = true;
     };
   }, [id]);
+
+  const translation = useTranslation(
+    handover ? { body: handover.body, missingItems: handover.missingItems } : null,
+  );
 
   if (notFound) return <NotFoundPage />;
   if (loadError) return <ErrorText>{t("common.loadFailed")}</ErrorText>;
@@ -110,7 +115,8 @@ export default function HandoverDetailPage() {
           </>
         ) : (
           <>
-            <p className="handover-text">{handover.body}</p>
+            <p className="handover-text">{translation.result?.body ?? handover.body}</p>
+            <TranslateControls translation={translation} />
             <div className="form-actions">
               <Button variant="secondary" onClick={startEdit}>
                 {t("common.edit")}
@@ -127,11 +133,11 @@ export default function HandoverDetailPage() {
         )}
       </Card>
       <Card title={t("handoverNew.missingCard")}>
-        {handover.missingItems.length === 0 ? (
+        {(translation.result?.missingItems ?? handover.missingItems).length === 0 ? (
           <p className="muted">{t("handoverNew.noMissing")}</p>
         ) : (
           <ul className="list" aria-label={t("handoverNew.missingLabel")}>
-            {handover.missingItems.map((item, i) => (
+            {(translation.result?.missingItems ?? handover.missingItems).map((item, i) => (
               <li key={i} className="list-item">
                 {item}
               </li>
@@ -139,12 +145,6 @@ export default function HandoverDetailPage() {
           </ul>
         )}
       </Card>
-      {!editing && (
-        <TranslationView
-          key={`${lang}:${handover.body}`}
-          draft={{ body: handover.body, missingItems: handover.missingItems }}
-        />
-      )}
     </>
   );
 }
