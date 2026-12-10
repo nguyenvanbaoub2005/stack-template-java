@@ -92,4 +92,13 @@ class HandoverServiceTest {
     assertThat(HandoverService.splitMissingItems("A\nB")).containsExactly("A", "B");
     assertThat(HandoverService.splitMissingItems(null)).isEmpty();
   }
+
+  @Test
+  void 一覧の抜粋は改行を空白にし_100文字を超えたら切って省略記号をつける() {
+    assertThat(HandoverService.excerpt("一行目\n\n  二行目\n")).isEqualTo("一行目 二行目");
+    assertThat(HandoverService.excerpt("あ".repeat(100))).isEqualTo("あ".repeat(100));
+    assertThat(HandoverService.excerpt("あ".repeat(101))).isEqualTo("あ".repeat(100) + "…");
+    // サロゲートペアの文字も、途中で切らない
+    assertThat(HandoverService.excerpt("𠮷".repeat(101))).isEqualTo("𠮷".repeat(100) + "…");
+  }
 }

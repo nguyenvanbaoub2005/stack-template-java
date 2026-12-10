@@ -10,9 +10,9 @@ import {
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
-import { TranslateButton, TranslateNotice } from "../components/TranslateControls";
-import { useTranslation } from "../components/useTranslation";
+import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
+import { useTranslated } from "../useTranslated";
 import NotFoundPage from "./NotFoundPage";
 
 export default function HandoverDetailPage() {
@@ -47,8 +47,9 @@ export default function HandoverDetailPage() {
     };
   }, [id]);
 
-  const translation = useTranslation(
-    handover ? { body: handover.body, missingItems: handover.missingItems } : null,
+  // 日本語以外のときは、本文・抜け漏れの指摘・作成した職員の名前を翻訳して出す（編集には、もとの本文を使う）
+  const tr = useTranslated(
+    handover ? [handover.body, ...handover.missingItems, handover.createdByName] : [],
   );
 
   if (notFound) return <NotFoundPage />;
@@ -88,9 +89,10 @@ export default function HandoverDetailPage() {
           date: formatDate(handover.date),
           shift: t(`shift.${handover.shift}`),
         })}
-        description={`${t("common.createdBy", { name: handover.createdByName })}　${t("common.savedAt", { at: formatDateTime(handover.createdAt) })}`}
+        description={`${t("common.createdBy", { name: tr(handover.createdByName) })}　${t("common.savedAt", { at: formatDateTime(handover.createdAt) })}`}
         back={{ to: "/handovers", label: t("handovers.title") }}
       />
+      <TranslationStatus />
       <Card title={t("handoverNew.body")}>
         {editing ? (
           <>
@@ -115,8 +117,7 @@ export default function HandoverDetailPage() {
           </>
         ) : (
           <>
-            <p className="handover-text">{translation.result?.body ?? handover.body}</p>
-            <TranslateNotice translation={translation} />
+            <p className="handover-text">{tr(handover.body)}</p>
             <div className="form-actions form-actions-compact">
               <Button variant="secondary" onClick={startEdit}>
                 {t("common.edit")}
@@ -128,19 +129,18 @@ export default function HandoverDetailPage() {
                   void navigate("/handovers");
                 }}
               />
-              <TranslateButton translation={translation} />
             </div>
           </>
         )}
       </Card>
       <Card title={t("handoverNew.missingCard")}>
-        {(translation.result?.missingItems ?? handover.missingItems).length === 0 ? (
+        {handover.missingItems.length === 0 ? (
           <p className="muted">{t("handoverNew.noMissing")}</p>
         ) : (
           <ul className="list" aria-label={t("handoverNew.missingLabel")}>
-            {(translation.result?.missingItems ?? handover.missingItems).map((item, i) => (
+            {handover.missingItems.map((item, i) => (
               <li key={i} className="list-item">
-                {item}
+                {tr(item)}
               </li>
             ))}
           </ul>

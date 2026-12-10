@@ -185,7 +185,8 @@ class HandoverControllerTest {
                         LocalDate.of(2026, 12, 2),
                         Shift.DAY,
                         "職員",
-                        OffsetDateTime.parse("2026-12-02T10:00:00Z"))),
+                        OffsetDateTime.parse("2026-12-02T10:00:00Z"),
+                        "本文の先頭")),
                 0,
                 1,
                 1));

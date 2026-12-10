@@ -471,3 +471,18 @@ textarea.input {
   padding: 0 14px;
   font-size: 14px;
 }
+
+/* 履歴の一覧の、本文の先頭の抜粋 */
+.handover-excerpt {
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+}
+
+/* 画面の上に置く、翻訳の状態 */
+.translation-status {
+  margin-bottom: 12px;
+}
+
+.translation-status p {
+  margin: 0 0 8px;
+}

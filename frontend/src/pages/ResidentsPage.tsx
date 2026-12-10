@@ -9,7 +9,9 @@ import {
 } from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import Pager from "../components/Pager";
+import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
+import { useTranslated } from "../useTranslated";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 
 export default function ResidentsPage() {
@@ -24,6 +26,9 @@ export default function ResidentsPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  // 日本語以外のときは、一覧の文を翻訳して出す（編集のフォームには、もとの文を入れる）
+  const tr = useTranslated(data?.items.flatMap((r) => [r.name, r.room, r.notes]) ?? []);
 
   const load = useCallback(async (p: number) => {
     try {
@@ -159,17 +164,21 @@ export default function ResidentsPage() {
         </form>
       </Card>
       <Card title={t("common.list")}>
+        <TranslationStatus />
         {loadError && <ErrorText>{t("common.loadFailed")}</ErrorText>}
         {data && data.items.length === 0 && <p className="muted">{t("residents.empty")}</p>}
         <ul className="list">
           {data?.items.map((r) => (
             <li key={r.id} className="list-item">
-              <div className="list-title">{r.name}</div>
+              <div className="list-title">{tr(r.name)}</div>
               <div>
-                {t("residents.roomLine", { room: r.room ?? "—", level: r.careLevel ?? "—" })}
+                {t("residents.roomLine", {
+                  room: r.room ? tr(r.room) : "—",
+                  level: r.careLevel ?? "—",
+                })}
               </div>
               {r.notes && (
-                <div className="muted">{t("residents.notesLine", { notes: r.notes })}</div>
+                <div className="muted">{t("residents.notesLine", { notes: tr(r.notes) })}</div>
               )}
               <div className="form-actions">
                 <Button variant="secondary" onClick={() => startEdit(r)}>

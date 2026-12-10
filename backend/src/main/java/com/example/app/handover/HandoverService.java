@@ -164,9 +164,26 @@ public class HandoverService {
     return Arrays.asList(stored.split("\n"));
   }
 
+  /** 一覧に出す本文の先頭の文字数。 */
+  static final int EXCERPT_LENGTH = 100;
+
+  /** 本文の先頭を、改行と連続した空白を1つの空白にして取り出す。長ければ「…」をつける。 */
+  static String excerpt(String body) {
+    String flat = body.replaceAll("\\s+", " ").strip();
+    if (flat.codePointCount(0, flat.length()) <= EXCERPT_LENGTH) {
+      return flat;
+    }
+    return flat.substring(0, flat.offsetByCodePoints(0, EXCERPT_LENGTH)) + "…";
+  }
+
   private static HandoverListItem toListItem(Handover h) {
     return new HandoverListItem(
-        h.getId(), h.getHandoverDate(), h.getShift(), h.getCreatedBy().getName(), h.getCreatedAt());
+        h.getId(),
+        h.getHandoverDate(),
+        h.getShift(),
+        h.getCreatedBy().getName(),
+        h.getCreatedAt(),
+        excerpt(h.getBody()));
   }
 
   private static HandoverResponse toResponse(Handover h) {

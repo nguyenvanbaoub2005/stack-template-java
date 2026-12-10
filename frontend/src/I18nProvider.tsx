@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { TranslationProvider } from "./TranslationProvider";
 import { DICTS, I18nContext, format, loadLang, setCurrentLang, type I18n, type Lang } from "./i18n";
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -26,5 +27,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [lang],
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={value}>
+      <TranslationProvider>{children}</TranslationProvider>
+    </I18nContext.Provider>
+  );
 }

@@ -1,8 +1,6 @@
-package com.example.app.handover;
+package com.example.app.translation;
 
 import com.example.app.ai.AiFeatureException;
-import com.example.app.ai.HandoverTranslateService;
-import com.example.app.ai.HandoverTranslation;
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
 import jakarta.validation.Valid;
@@ -16,29 +14,27 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 申し送りを参考のために翻訳する。何も保存しない。原文が正式な記録。 */
+/** 画面に出す文を、参考のために翻訳する。何も元のデータは変えない。原文（日本語）が正式な記録。 */
 @RestController
-@RequestMapping("/api/handovers/translate")
-public class HandoverTranslateController {
+@RequestMapping("/api/translate")
+public class TranslationController {
 
-  private static final Logger log = LoggerFactory.getLogger(HandoverTranslateController.class);
+  private static final Logger log = LoggerFactory.getLogger(TranslationController.class);
 
   public static final String TRANSLATE_FAILED_MESSAGE = "翻訳できませんでした。しばらくしてから、もう一度お試しください。";
   public static final String AI_TIMEOUT_MESSAGE = "AI からの応答がありませんでした。しばらくしてから、もう一度お試しください。";
 
   public record MessageResponse(String message) {}
 
-  private final HandoverTranslateService service;
+  private final TranslationService service;
 
-  public HandoverTranslateController(HandoverTranslateService service) {
+  public TranslationController(TranslationService service) {
     this.service = service;
   }
 
-  @PostMapping
-  public HandoverTranslateResponse translate(@Valid @RequestBody HandoverTranslateRequest request) {
-    HandoverTranslation result =
-        service.translate(request.body(), request.missingItems(), request.lang());
-    return new HandoverTranslateResponse(result.body(), result.missingItems());
+  @PostMapping("/texts")
+  public TranslateTextsResponse translateTexts(@Valid @RequestBody TranslateTextsRequest request) {
+    return new TranslateTextsResponse(service.translate(request.texts(), request.lang()));
   }
 
   @ExceptionHandler(OpenAIIoException.class)
