@@ -178,12 +178,15 @@ export type Handover = {
 
 export type GenerateResult = { ok: true; value: HandoverDraft } | { ok: false; message: string };
 
-// AI を呼ぶ API。何も保存しない。失敗したときは、API が返したメッセージ（なければ既定の文）を返す
-export async function generateHandover(date: string, shift: Shift): Promise<GenerateResult> {
-  const fallback = translate("handoverNew.failed");
+// AI を呼ぶ API の共通の処理。失敗したときは、API が返したメッセージ（なければ既定の文）を返す
+async function postAi<T>(
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<{ ok: true; value: T } | { ok: false; message: string }> {
   try {
-    const response = await postJson("/api/handovers/generate", { date, shift });
-    if (response.ok) return { ok: true, value: (await response.json()) as HandoverDraft };
+    const response = await postJson(path, body);
+    if (response.ok) return { ok: true, value: (await response.json()) as T };
     let message = fallback;
     try {
       const data = (await response.json()) as {
@@ -198,6 +201,25 @@ export async function generateHandover(date: string, shift: Shift): Promise<Gene
   } catch {
     return { ok: false, message: fallback };
   }
+}
+
+// AI を呼ぶ API。何も保存しない
+export function generateHandover(date: string, shift: Shift): Promise<GenerateResult> {
+  return postAi("/api/handovers/generate", { date, shift }, translate("handoverNew.failed"));
+}
+
+export type TranslateLang = "en" | "vi";
+
+// 申し送りを、参考のために翻訳する。何も保存しない（原文が正式な記録）
+export function translateHandover(
+  draft: HandoverDraft,
+  lang: TranslateLang,
+): Promise<GenerateResult> {
+  return postAi(
+    "/api/handovers/translate",
+    { body: draft.body, missingItems: draft.missingItems, lang },
+    translate("translate.failed"),
+  );
 }
 
 export async function createHandover(input: HandoverInput): Promise<SaveResult<Handover>> {

@@ -8,6 +8,8 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import { TranslateButton, TranslateNotice } from "../components/TranslateControls";
+import { useTranslation } from "../components/useTranslation";
 import { useI18n } from "../i18n";
 import { todayInJapan } from "../format";
 
@@ -23,6 +25,7 @@ export default function HandoverNewPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
+  const translation = useTranslation(draft ? { body, missingItems: draft.missingItems } : null);
 
   async function onGenerate(event: React.FormEvent) {
     event.preventDefault();
@@ -117,18 +120,20 @@ export default function HandoverNewPage() {
               <textarea
                 id="handoverBody"
                 className="input textarea handover-body"
-                value={body}
+                value={translation.result?.body ?? body}
+                readOnly={!!translation.result}
                 onChange={(e) => setBody(e.target.value)}
                 aria-invalid={!!errors.body}
               />
             </Field>
+            <TranslateNotice translation={translation} />
           </Card>
           <Card title={t("handoverNew.missingCard")}>
-            {draft.missingItems.length === 0 ? (
+            {(translation.result?.missingItems ?? draft.missingItems).length === 0 ? (
               <p className="muted">{t("handoverNew.noMissing")}</p>
             ) : (
               <ul className="list" aria-label={t("handoverNew.missingLabel")}>
-                {draft.missingItems.map((item, i) => (
+                {(translation.result?.missingItems ?? draft.missingItems).map((item, i) => (
                   <li key={i} className="list-item">
                     {item}
                   </li>
@@ -144,6 +149,7 @@ export default function HandoverNewPage() {
             <Button variant="secondary" onClick={onDiscard} disabled={saving}>
               {t("handoverNew.discard")}
             </Button>
+            <TranslateButton translation={translation} />
           </div>
         </>
       )}
