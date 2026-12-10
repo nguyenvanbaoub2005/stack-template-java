@@ -117,7 +117,7 @@ export default function HandoverDetailPage() {
           <>
             <p className="handover-text">{translation.result?.body ?? handover.body}</p>
             <TranslateNotice translation={translation} />
-            <div className="form-actions">
+            <div className="form-actions form-actions-compact">
               <Button variant="secondary" onClick={startEdit}>
                 {t("common.edit")}
               </Button>

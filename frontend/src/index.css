@@ -414,6 +414,16 @@ textarea.input {
   align-items: flex-end;
 }
 
+/* 日付の入力欄と選択欄の高さをそろえ、ボタンの下端も同じにする */
+.filter-row .field {
+  margin-bottom: 0;
+}
+
+.filter-row .input {
+  box-sizing: border-box;
+  height: 44px;
+}
+
 .textarea {
   min-height: 120px;
   resize: vertical;
@@ -437,4 +447,15 @@ textarea.input {
 
 .logo + .lang-select {
   margin-left: auto;
+}
+
+/* 詳細画面の「編集・削除・翻訳」の行。少し小さくして、上の文との間をあける（高さは 44px のまま） */
+.form-actions-compact {
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.form-actions-compact .btn {
+  padding: 0 14px;
+  font-size: 14px;
 }
