@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  FICTION_NOTICE,
   SHIFTS,
-  SHIFT_LABELS,
   createCareRecord,
   deleteCareRecord,
   fetchAllResidents,
@@ -15,10 +13,12 @@ import {
 } from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import Pager from "../components/Pager";
+import { translate, useI18n } from "../i18n";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDateTime, isoToJapanInput, japanInputToIso, nowInJapanInput } from "../format";
 
 export default function CareRecordsPage() {
+  const { t } = useI18n();
   const [residents, setResidents] = useState<ResidentOption[]>([]);
   const [residentId, setResidentId] = useState("");
   const [recordedAt, setRecordedAt] = useState(nowInJapanInput());
@@ -54,7 +54,7 @@ export default function CareRecordsPage() {
   useEffect(() => {
     void fetchAllResidents()
       .then(setResidents)
-      .catch(() => setErrors({ form: "利用者を読み込めませんでした。" }));
+      .catch(() => setErrors({ form: translate("records.residentsFailed") }));
   }, []);
 
   function startEdit(r: CareRecord) {
@@ -109,7 +109,7 @@ export default function CareRecordsPage() {
       if (page === 0) await load(0, { date: "", shift: "" });
       else setPage(0);
     } catch {
-      setErrors({ form: "保存できませんでした。もう一度お試しください。" });
+      setErrors({ form: t("common.saveFailed") });
     } finally {
       setBusy(false);
     }
@@ -125,11 +125,11 @@ export default function CareRecordsPage() {
 
   return (
     <>
-      <PageHeader title="ケア記録" />
-      <p className="notice">{FICTION_NOTICE}</p>
-      <Card title={editingId !== null ? "記録を編集する" : "記録を登録する"}>
+      <PageHeader title={t("records.title")} />
+      <p className="notice">{t("notice.fiction")}</p>
+      <Card title={editingId !== null ? t("records.formEdit") : t("records.formNew")}>
         <form onSubmit={onSubmit} noValidate>
-          <Field label="利用者" htmlFor="resident" error={errors.residentId}>
+          <Field label={t("records.resident")} htmlFor="resident" error={errors.residentId}>
             <select
               id="resident"
               className="input"
@@ -137,7 +137,7 @@ export default function CareRecordsPage() {
               onChange={(e) => setResidentId(e.target.value)}
               aria-invalid={!!errors.residentId}
             >
-              <option value="">選んでください</option>
+              <option value="">{t("records.choose")}</option>
               {residents.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
@@ -146,7 +146,7 @@ export default function CareRecordsPage() {
               ))}
             </select>
           </Field>
-          <Field label="日時（日本時間）" htmlFor="recordedAt" error={errors.recordedAt}>
+          <Field label={t("records.recordedAt")} htmlFor="recordedAt" error={errors.recordedAt}>
             <input
               id="recordedAt"
               type="datetime-local"
@@ -156,7 +156,7 @@ export default function CareRecordsPage() {
               aria-invalid={!!errors.recordedAt}
             />
           </Field>
-          <Field label="シフト" htmlFor="shift" error={errors.shift}>
+          <Field label={t("common.shift")} htmlFor="shift" error={errors.shift}>
             <select
               id="shift"
               className="input"
@@ -165,12 +165,12 @@ export default function CareRecordsPage() {
             >
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {SHIFT_LABELS[s]}
+                  {t(`shift.${s}`)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="記録テキスト" htmlFor="content" error={errors.content}>
+          <Field label={t("records.content")} htmlFor="content" error={errors.content}>
             <textarea
               id="content"
               className="input"
@@ -182,17 +182,17 @@ export default function CareRecordsPage() {
           <ErrorText>{errors.form ?? errors.body}</ErrorText>
           <div className="form-actions">
             <Button type="submit" disabled={busy}>
-              {editingId !== null ? "保存する" : "登録する"}
+              {editingId !== null ? t("common.saveDo") : t("common.register")}
             </Button>
             {editingId !== null && (
               <Button variant="secondary" onClick={cancelEdit} disabled={busy}>
-                キャンセル
+                {t("common.cancel")}
               </Button>
             )}
           </div>
         </form>
       </Card>
-      <Card title="記録の一覧">
+      <Card title={t("records.list")}>
         <form
           className="filter-row"
           onSubmit={(e) => {
@@ -201,7 +201,7 @@ export default function CareRecordsPage() {
             setApplied({ date: filterDate, shift: filterShift });
           }}
         >
-          <Field label="日付" htmlFor="filterDate">
+          <Field label={t("common.date")} htmlFor="filterDate">
             <input
               id="filterDate"
               type="date"
@@ -210,41 +210,41 @@ export default function CareRecordsPage() {
               onChange={(e) => setFilterDate(e.target.value)}
             />
           </Field>
-          <Field label="シフトで絞り込む" htmlFor="filterShift">
+          <Field label={t("records.filterShift")} htmlFor="filterShift">
             <select
               id="filterShift"
               className="input"
               value={filterShift}
               onChange={(e) => setFilterShift(e.target.value as Shift | "")}
             >
-              <option value="">すべて</option>
+              <option value="">{t("common.all")}</option>
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {SHIFT_LABELS[s]}
+                  {t(`shift.${s}`)}
                 </option>
               ))}
             </select>
           </Field>
           <Button type="submit" variant="secondary">
-            絞り込み
+            {t("records.filter")}
           </Button>
         </form>
-        {loadError && <ErrorText>読み込めませんでした。</ErrorText>}
-        {data && data.items.length === 0 && <p className="muted">記録がありません。</p>}
+        {loadError && <ErrorText>{t("common.loadFailed")}</ErrorText>}
+        {data && data.items.length === 0 && <p className="muted">{t("records.empty")}</p>}
         <ul className="list">
           {data?.items.map((r) => (
             <li key={r.id} className="list-item">
               <div className="list-title">
-                {r.residentName}　{formatDateTime(r.recordedAt)}　{SHIFT_LABELS[r.shift]}
+                {r.residentName}　{formatDateTime(r.recordedAt)}　{t(`shift.${r.shift}`)}
               </div>
               <div>{r.content}</div>
-              <div className="muted">記録した職員：{r.createdByName}</div>
+              <div className="muted">{t("records.createdBy", { name: r.createdByName })}</div>
               <div className="form-actions">
                 <Button variant="secondary" onClick={() => startEdit(r)}>
-                  編集
+                  {t("common.edit")}
                 </Button>
                 <ConfirmDelete
-                  message="このケア記録を削除します。よろしいですか？"
+                  message={t("records.confirmDelete")}
                   onConfirm={() => onDelete(r.id)}
                 />
               </div>

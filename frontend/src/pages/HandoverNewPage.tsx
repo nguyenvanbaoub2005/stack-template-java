@@ -1,8 +1,6 @@
 import { useState } from "react";
 import {
-  FICTION_NOTICE,
   SHIFTS,
-  SHIFT_LABELS,
   createHandover,
   generateHandover,
   type FieldErrors,
@@ -10,9 +8,11 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import { useI18n } from "../i18n";
 import { todayInJapan } from "../format";
 
 export default function HandoverNewPage() {
+  const { t } = useI18n();
   const [date, setDate] = useState(todayInJapan());
   const [shift, setShift] = useState<Shift>("DAY");
   const [generating, setGenerating] = useState(false);
@@ -59,7 +59,7 @@ export default function HandoverNewPage() {
       setBody("");
       setSaved(true);
     } catch {
-      setErrors({ form: "保存できませんでした。もう一度お試しください。" });
+      setErrors({ form: t("common.saveFailed") });
     } finally {
       setSaving(false);
     }
@@ -75,11 +75,11 @@ export default function HandoverNewPage() {
 
   return (
     <>
-      <PageHeader title="申し送り作成" />
-      <p className="notice">{FICTION_NOTICE}</p>
-      <Card title="日付とシフトを選ぶ">
+      <PageHeader title={t("handoverNew.title")} />
+      <p className="notice">{t("notice.fiction")}</p>
+      <Card title={t("handoverNew.pick")}>
         <form className="filter-row" onSubmit={onGenerate}>
-          <Field label="日付" htmlFor="handoverDate">
+          <Field label={t("common.date")} htmlFor="handoverDate">
             <input
               id="handoverDate"
               type="date"
@@ -89,7 +89,7 @@ export default function HandoverNewPage() {
               required
             />
           </Field>
-          <Field label="シフト" htmlFor="handoverShift">
+          <Field label={t("common.shift")} htmlFor="handoverShift">
             <select
               id="handoverShift"
               className="input"
@@ -98,22 +98,22 @@ export default function HandoverNewPage() {
             >
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {SHIFT_LABELS[s]}
+                  {t(`shift.${s}`)}
                 </option>
               ))}
             </select>
           </Field>
           <Button type="submit" variant="ai" disabled={generating || !date}>
-            {generating ? "作成中" : "申し送りを作る"}
+            {generating ? t("handoverNew.generating") : t("handoverNew.generate")}
           </Button>
         </form>
         <ErrorText>{generateError}</ErrorText>
-        {saved && <p role="status">申し送りを保存しました。</p>}
+        {saved && <p role="status">{t("handoverNew.saved")}</p>}
       </Card>
       {draft && (
         <>
-          <Card title="申し送り文（確認して、必要なら直してください）">
-            <Field label="申し送り文" htmlFor="handoverBody" error={errors.body}>
+          <Card title={t("handoverNew.bodyCard")}>
+            <Field label={t("handoverNew.body")} htmlFor="handoverBody" error={errors.body}>
               <textarea
                 id="handoverBody"
                 className="input textarea handover-body"
@@ -123,11 +123,11 @@ export default function HandoverNewPage() {
               />
             </Field>
           </Card>
-          <Card title="記録の抜け漏れの指摘">
+          <Card title={t("handoverNew.missingCard")}>
             {draft.missingItems.length === 0 ? (
-              <p className="muted">指摘はありません。</p>
+              <p className="muted">{t("handoverNew.noMissing")}</p>
             ) : (
-              <ul className="list" aria-label="抜け漏れの指摘">
+              <ul className="list" aria-label={t("handoverNew.missingLabel")}>
                 {draft.missingItems.map((item, i) => (
                   <li key={i} className="list-item">
                     {item}
@@ -139,10 +139,10 @@ export default function HandoverNewPage() {
           <ErrorText>{errors.form ?? errors.date ?? errors.shift}</ErrorText>
           <div className="form-actions">
             <Button onClick={() => void onSave()} disabled={saving}>
-              保存
+              {t("common.save")}
             </Button>
             <Button variant="secondary" onClick={onDiscard} disabled={saving}>
-              破棄
+              {t("handoverNew.discard")}
             </Button>
           </div>
         </>

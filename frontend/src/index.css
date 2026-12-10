@@ -429,3 +429,12 @@ textarea.input {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.lang-select {
+  width: auto;
+  margin-left: 8px;
+}
+
+.logo + .lang-select {
+  margin-left: auto;
+}

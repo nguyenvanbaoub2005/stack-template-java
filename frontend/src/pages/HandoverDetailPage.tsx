@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
-  SHIFT_LABELS,
   deleteHandover,
   fetchHandover,
   updateHandoverBody,
@@ -11,9 +10,11 @@ import {
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
+import { useI18n } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 export default function HandoverDetailPage() {
+  const { t } = useI18n();
   const { id = "" } = useParams();
   const [handover, setHandover] = useState<Handover | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -45,8 +46,8 @@ export default function HandoverDetailPage() {
   }, [id]);
 
   if (notFound) return <NotFoundPage />;
-  if (loadError) return <ErrorText>読み込めませんでした。</ErrorText>;
-  if (!handover) return <p>読み込み中…</p>;
+  if (loadError) return <ErrorText>{t("common.loadFailed")}</ErrorText>;
+  if (!handover) return <p>{t("app.loading")}</p>;
 
   function startEdit() {
     if (!handover) return;
@@ -68,7 +69,7 @@ export default function HandoverDetailPage() {
       setHandover(result.value);
       setEditing(false);
     } catch {
-      setErrors({ form: "保存できませんでした。もう一度お試しください。" });
+      setErrors({ form: t("common.saveFailed") });
     } finally {
       setSaving(false);
     }
@@ -77,14 +78,17 @@ export default function HandoverDetailPage() {
   return (
     <>
       <PageHeader
-        title={`${formatDate(handover.date)}　${SHIFT_LABELS[handover.shift]}の申し送り`}
-        description={`作成した職員：${handover.createdByName}　保存：${formatDateTime(handover.createdAt)}`}
-        back={{ to: "/handovers", label: "申し送り履歴" }}
+        title={t("handovers.detailTitle", {
+          date: formatDate(handover.date),
+          shift: t(`shift.${handover.shift}`),
+        })}
+        description={`${t("common.createdBy", { name: handover.createdByName })}　${t("common.savedAt", { at: formatDateTime(handover.createdAt) })}`}
+        back={{ to: "/handovers", label: t("handovers.title") }}
       />
-      <Card title="申し送り文">
+      <Card title={t("handoverNew.body")}>
         {editing ? (
           <>
-            <Field label="申し送り文" htmlFor="handoverBody" error={errors.body}>
+            <Field label={t("handoverNew.body")} htmlFor="handoverBody" error={errors.body}>
               <textarea
                 id="handoverBody"
                 className="input textarea handover-body"
@@ -96,10 +100,10 @@ export default function HandoverDetailPage() {
             <ErrorText>{errors.form}</ErrorText>
             <div className="form-actions">
               <Button onClick={() => void onSave()} disabled={saving}>
-                保存
+                {t("common.save")}
               </Button>
               <Button variant="secondary" onClick={() => setEditing(false)} disabled={saving}>
-                キャンセル
+                {t("common.cancel")}
               </Button>
             </div>
           </>
@@ -108,10 +112,10 @@ export default function HandoverDetailPage() {
             <p className="handover-text">{handover.body}</p>
             <div className="form-actions">
               <Button variant="secondary" onClick={startEdit}>
-                編集
+                {t("common.edit")}
               </Button>
               <ConfirmDelete
-                message="この申し送りを削除します。よろしいですか？"
+                message={t("handovers.confirmDelete")}
                 onConfirm={async () => {
                   await deleteHandover(handover.id);
                   void navigate("/handovers");
@@ -121,11 +125,11 @@ export default function HandoverDetailPage() {
           </>
         )}
       </Card>
-      <Card title="記録の抜け漏れの指摘">
+      <Card title={t("handoverNew.missingCard")}>
         {handover.missingItems.length === 0 ? (
-          <p className="muted">指摘はありません。</p>
+          <p className="muted">{t("handoverNew.noMissing")}</p>
         ) : (
-          <ul className="list" aria-label="抜け漏れの指摘">
+          <ul className="list" aria-label={t("handoverNew.missingLabel")}>
             {handover.missingItems.map((item, i) => (
               <li key={i} className="list-item">
                 {item}

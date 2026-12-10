@@ -1,6 +1,7 @@
 // 画面の共通の部品。画面はこの部品と index.css のクラスだけで作る（規約の「Screens and their look」）
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
+import { useI18n } from "../i18n";
 
 // primary: 保存・作成、ai: AI を呼ぶもの、danger: 削除だけ
 type Variant = "primary" | "secondary" | "ai" | "danger" | "ghost";
@@ -100,11 +101,12 @@ export function Field({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="field">
       <label className="field-label" htmlFor={htmlFor}>
         {label}
-        {optional && <span className="optional">任意</span>}
+        {optional && <span className="optional">{t("common.optional")}</span>}
       </label>
       {children}
       {hint && <div className="field-hint">{hint}</div>}

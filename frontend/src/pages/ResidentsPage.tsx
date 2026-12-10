@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  FICTION_NOTICE,
   createResident,
   deleteResident,
   fetchResidents,
@@ -10,9 +9,11 @@ import {
 } from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import Pager from "../components/Pager";
+import { useI18n } from "../i18n";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 
 export default function ResidentsPage() {
+  const { t } = useI18n();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ items: Resident[]; totalPages: number } | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -77,7 +78,7 @@ export default function ResidentsPage() {
       resetForm();
       await load(page);
     } catch {
-      setErrors({ form: "保存できませんでした。もう一度お試しください。" });
+      setErrors({ form: t("common.saveFailed") });
     } finally {
       setBusy(false);
     }
@@ -93,11 +94,11 @@ export default function ResidentsPage() {
 
   return (
     <>
-      <PageHeader title="利用者一覧" />
-      <p className="notice">{FICTION_NOTICE}</p>
-      <Card title={editingId !== null ? "利用者を編集する" : "利用者を登録する"}>
+      <PageHeader title={t("residents.title")} />
+      <p className="notice">{t("notice.fiction")}</p>
+      <Card title={editingId !== null ? t("residents.formEdit") : t("residents.formNew")}>
         <form onSubmit={onSubmit} noValidate>
-          <Field label="氏名（仮名）" htmlFor="name" error={errors.name}>
+          <Field label={t("residents.name")} htmlFor="name" error={errors.name}>
             <input
               id="name"
               className="input"
@@ -106,7 +107,7 @@ export default function ResidentsPage() {
               aria-invalid={!!errors.name}
             />
           </Field>
-          <Field label="居室" htmlFor="room" optional error={errors.room}>
+          <Field label={t("residents.room")} htmlFor="room" optional error={errors.room}>
             <input
               id="room"
               className="input"
@@ -115,14 +116,19 @@ export default function ResidentsPage() {
               aria-invalid={!!errors.room}
             />
           </Field>
-          <Field label="要介護度" htmlFor="careLevel" optional error={errors.careLevel}>
+          <Field
+            label={t("residents.careLevel")}
+            htmlFor="careLevel"
+            optional
+            error={errors.careLevel}
+          >
             <select
               id="careLevel"
               className="input"
               value={careLevel}
               onChange={(e) => setCareLevel(e.target.value)}
             >
-              <option value="">未選択</option>
+              <option value="">{t("residents.unselected")}</option>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -130,7 +136,7 @@ export default function ResidentsPage() {
               ))}
             </select>
           </Field>
-          <Field label="注意事項" htmlFor="notes" optional error={errors.notes}>
+          <Field label={t("residents.notes")} htmlFor="notes" optional error={errors.notes}>
             <textarea
               id="notes"
               className="input"
@@ -142,33 +148,35 @@ export default function ResidentsPage() {
           <ErrorText>{errors.form ?? errors.body}</ErrorText>
           <div className="form-actions">
             <Button type="submit" disabled={busy}>
-              {editingId !== null ? "保存する" : "登録する"}
+              {editingId !== null ? t("common.saveDo") : t("common.register")}
             </Button>
             {editingId !== null && (
               <Button variant="secondary" onClick={resetForm} disabled={busy}>
-                キャンセル
+                {t("common.cancel")}
               </Button>
             )}
           </div>
         </form>
       </Card>
-      <Card title="一覧">
-        {loadError && <ErrorText>読み込めませんでした。</ErrorText>}
-        {data && data.items.length === 0 && <p className="muted">利用者がいません。</p>}
+      <Card title={t("common.list")}>
+        {loadError && <ErrorText>{t("common.loadFailed")}</ErrorText>}
+        {data && data.items.length === 0 && <p className="muted">{t("residents.empty")}</p>}
         <ul className="list">
           {data?.items.map((r) => (
             <li key={r.id} className="list-item">
               <div className="list-title">{r.name}</div>
               <div>
-                居室：{r.room ?? "—"}　要介護度：{r.careLevel ?? "—"}
+                {t("residents.roomLine", { room: r.room ?? "—", level: r.careLevel ?? "—" })}
               </div>
-              {r.notes && <div className="muted">注意事項：{r.notes}</div>}
+              {r.notes && (
+                <div className="muted">{t("residents.notesLine", { notes: r.notes })}</div>
+              )}
               <div className="form-actions">
                 <Button variant="secondary" onClick={() => startEdit(r)}>
-                  編集
+                  {t("common.edit")}
                 </Button>
                 <ConfirmDelete
-                  message="この利用者を削除します。この利用者のケア記録も一緒に削除されます（保存済みの申し送りは残ります）。よろしいですか？"
+                  message={t("residents.confirmDelete")}
                   onConfirm={() => onDelete(r.id)}
                 />
               </div>
