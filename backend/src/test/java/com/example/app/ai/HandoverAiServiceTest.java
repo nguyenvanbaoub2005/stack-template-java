@@ -85,6 +85,12 @@ class HandoverAiServiceTest {
   }
 
   @Test
+  void プロンプトに言い換えない決まり_引用を変えない決まり_形の例が入っている() {
+    String p = HandoverPrompts.INSTRUCTIONS;
+    assertThat(p).contains("同じ意味の別の言葉に言い換えない", "1文字も変えない", "やさしい日本語（N3以下）", "【本文（body）の形の例】");
+  }
+
+  @Test
   void プロンプトに英語やベトナム語の記録を日本語にする決まりが入っている() {
     String p = HandoverPrompts.INSTRUCTIONS;
     assertThat(p).contains("英語やベトナム語", "必ず日本語だけ", "足さない", "刻みではなく", "居室を省かない");
