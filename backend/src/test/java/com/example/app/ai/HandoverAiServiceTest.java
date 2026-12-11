@@ -79,6 +79,12 @@ class HandoverAiServiceTest {
   }
 
   @Test
+  void プロンプトに要観察を必ず書く決まりと見出しの書き方が入っている() {
+    String p = HandoverPrompts.INSTRUCTIONS;
+    assertThat(p).contains("発熱の疑い", "必ず「要観察：」の行を書く", "「（仮名）」と要介護度は", "空行を1行");
+  }
+
+  @Test
   void プロンプトに英語やベトナム語の記録を日本語にする決まりが入っている() {
     String p = HandoverPrompts.INSTRUCTIONS;
     assertThat(p).contains("英語やベトナム語", "必ず日本語だけ", "足さない", "刻みではなく", "居室を省かない");
