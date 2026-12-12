@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "./I18nProvider";
-import { setCurrentLang, translate, translateServerMessage, useI18n } from "./i18n";
+import { DICTS, LANGS, setCurrentLang, translate, translateServerMessage, useI18n } from "./i18n";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function Switcher() {
@@ -14,6 +14,8 @@ function Switcher() {
       <p data-testid="lang">{lang}</p>
       <button onClick={() => setLang("en")}>en</button>
       <button onClick={() => setLang("vi")}>vi</button>
+      <button onClick={() => setLang("id")}>id</button>
+      <button onClick={() => setLang("ms")}>ms</button>
     </>
   );
 }
@@ -43,6 +45,40 @@ describe("i18n", () => {
     fireEvent.click(screen.getByRole("button", { name: "vi" }));
     expect(screen.getByText("Cư dân")).toBeInTheDocument();
     expect(screen.getByText("Ca đêm")).toBeInTheDocument();
+  });
+
+  it("インドネシア語とマレー語に切り替えられ、辞書のキーがすべてそろっている", () => {
+    render(
+      <I18nProvider>
+        <Switcher />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "id" }));
+    expect(screen.getByText("Penghuni")).toBeInTheDocument();
+    expect(screen.getByText("Shift malam")).toBeInTheDocument();
+    expect(localStorage.getItem("lang")).toBe("id");
+    expect(document.documentElement.lang).toBe("id");
+
+    fireEvent.click(screen.getByRole("button", { name: "ms" }));
+    expect(screen.getByText("Syif malam")).toBeInTheDocument();
+    expect(localStorage.getItem("lang")).toBe("ms");
+
+    const jaKeys = Object.keys(DICTS.ja).sort();
+    for (const l of LANGS) {
+      expect(Object.keys(DICTS[l]).sort()).toEqual(jaKeys);
+      for (const key of jaKeys) {
+        expect(DICTS[l][key as keyof typeof DICTS.ja]).not.toBe("");
+      }
+    }
+  });
+
+  it("インドネシア語とマレー語でも、バックエンドのメッセージを訳す", () => {
+    setCurrentLang("id");
+    expect(translateServerMessage("氏名を入力してください。")).toBe("Silakan masukkan nama.");
+    setCurrentLang("ms");
+    expect(translateServerMessage("対象の記録がありません")).toBe(
+      "Tiada rekod untuk tarikh dan syif yang dipilih.",
+    );
   });
 
   it("残した言語で始まる", () => {

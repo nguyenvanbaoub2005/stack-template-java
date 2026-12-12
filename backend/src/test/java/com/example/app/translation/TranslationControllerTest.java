@@ -61,6 +61,19 @@ class TranslationControllerTest {
 
   @Test
   @WithMockUser(username = "t@example.com")
+  void インドネシア語とマレー語にも翻訳できる() throws Exception {
+    when(service.translate(List.of("一つ目"), "id")).thenReturn(List.of("Pertama"));
+    when(service.translate(List.of("一つ目"), "ms")).thenReturn(List.of("Pertama (ms)"));
+    translate("{\"texts\":[\"一つ目\"],\"lang\":\"id\"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.texts[0]").value("Pertama"));
+    translate("{\"texts\":[\"一つ目\"],\"lang\":\"ms\"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.texts[0]").value("Pertama (ms)"));
+  }
+
+  @Test
+  @WithMockUser(username = "t@example.com")
   void 文が空_101件_空白_長すぎる_言語が不正だと400でサービスを呼ばない() throws Exception {
     translate("{\"texts\":[],\"lang\":\"en\"}").andExpect(status().isBadRequest());
     String many = "\"a\",".repeat(100) + "\"a\"";
