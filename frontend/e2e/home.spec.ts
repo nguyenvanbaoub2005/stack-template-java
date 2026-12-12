@@ -18,7 +18,11 @@ test("登録すると、名前が出て、ログアウトできる", async ({ pa
 
   await expect(page.getByText("E2E テスト さんがログインしています。")).toBeVisible();
 
-  await page.getByRole("link", { name: "利用者一覧" }).click();
+  // ホームには、使い方の中にも同じ名前のリンクがあるので、メニューの中のリンクを選ぶ
+  await page
+    .getByRole("navigation", { name: "メニュー" })
+    .getByRole("link", { name: "利用者一覧" })
+    .click();
   await page.getByLabel("氏名（仮名）").fill(residentName);
   await page.getByLabel("居室").fill("201号室");
   await page.getByLabel("要介護度").selectOption("3");
