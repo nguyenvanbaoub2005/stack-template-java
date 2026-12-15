@@ -32,6 +32,7 @@ const ja = {
   "common.edit": "編集",
   "common.detail": "詳細",
   "common.optional": "任意",
+  "common.japaneseHint": "記録は日本語で入力してください。保存されるのは入力した日本語の文章です。",
   "common.date": "日付",
   "common.shift": "シフト",
   "common.all": "すべて",
@@ -169,6 +170,8 @@ const en: Dict = {
   "common.edit": "Edit",
   "common.detail": "Details",
   "common.optional": "Optional",
+  "common.japaneseHint":
+    "Please enter the record in Japanese. What is saved is the Japanese text you entered.",
   "common.date": "Date",
   "common.shift": "Shift",
   "common.all": "All",
@@ -305,6 +308,8 @@ const vi: Dict = {
   "common.edit": "Sửa",
   "common.detail": "Chi tiết",
   "common.optional": "Tùy chọn",
+  "common.japaneseHint":
+    "Vui lòng nhập ghi chép bằng tiếng Nhật. Nội dung được lưu là đoạn văn tiếng Nhật bạn đã nhập.",
   "common.date": "Ngày",
   "common.shift": "Ca",
   "common.all": "Tất cả",
@@ -442,6 +447,8 @@ const id: Dict = {
   "common.edit": "Ubah",
   "common.detail": "Detail",
   "common.optional": "Opsional",
+  "common.japaneseHint":
+    "Harap isi catatan dalam bahasa Jepang. Yang disimpan adalah teks bahasa Jepang yang Anda masukkan.",
   "common.date": "Tanggal",
   "common.shift": "Shift",
   "common.all": "Semua",
@@ -577,6 +584,8 @@ const ms: Dict = {
   "common.edit": "Sunting",
   "common.detail": "Butiran",
   "common.optional": "Pilihan",
+  "common.japaneseHint":
+    "Sila masukkan rekod dalam bahasa Jepun. Yang disimpan ialah teks bahasa Jepun yang anda masukkan.",
   "common.date": "Tarikh",
   "common.shift": "Syif",
   "common.all": "Semua",

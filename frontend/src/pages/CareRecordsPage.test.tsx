@@ -44,6 +44,9 @@ describe("CareRecordsPage", () => {
     expect(
       screen.getByText("実在の利用者の情報は入力せず、架空のデータだけを入力してください"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("記録は日本語で入力してください。保存されるのは入力した日本語の文章です。"),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("日付"), { target: { value: "2026-12-02" } });
     fireEvent.change(screen.getByLabelText("シフトで絞り込む"), { target: { value: "DAY" } });

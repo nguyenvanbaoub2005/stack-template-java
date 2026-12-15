@@ -32,6 +32,9 @@ describe("ResidentsPage", () => {
     expect(
       screen.getByText("実在の利用者の情報は入力せず、架空のデータだけを入力してください"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("記録は日本語で入力してください。保存されるのは入力した日本語の文章です。"),
+    ).toBeInTheDocument();
   });
 
   it("サーバーの入力エラーを項目ごとに表示する", async () => {
