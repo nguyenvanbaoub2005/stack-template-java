@@ -487,14 +487,41 @@ textarea.textarea-auto {
   white-space: pre-wrap;
 }
 
-.handover-preview {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  line-height: 1.8;
+.bold-textarea {
+  position: relative;
+}
+
+.bold-textarea textarea {
+  display: block;
+  overflow-y: scroll;
+}
+
+/* textarea と同じ文字・余白・行の高さにして、見出しの文字だけに縁取りを足す。押せない層なので、入力はそのまま textarea に届く */
+.bold-textarea-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  line-height: 1.7;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  overflow-y: scroll;
+  scrollbar-color: transparent transparent;
+  pointer-events: none;
+}
+
+.bold-textarea-overlay::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.bold-textarea-strong {
+  color: var(--text);
+  -webkit-text-stroke: 0.7px var(--text);
+}
+
+.bold-textarea-clear {
+  color: transparent;
 }
 
 .handover-text {
