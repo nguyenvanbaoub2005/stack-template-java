@@ -54,6 +54,34 @@ describe("ResidentsPage", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "登録する" }));
     expect(await screen.findByText("氏名を入力してください。")).toBeInTheDocument();
+    expect(screen.queryByText("利用者を登録しました。")).not.toBeInTheDocument();
+  });
+
+  it("登録に成功すると「利用者を登録しました。」が出る（編集のときは出ない）", async () => {
+    document.cookie = "XSRF-TOKEN=t";
+    let items: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_path: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          items = [{ id: 1, name: "さとう", room: null, careLevel: null, notes: null }];
+          return Promise.resolve(json(201, items[0]));
+        }
+        return Promise.resolve(json(200, { ...empty, items, totalItems: items.length }));
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <ResidentsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "登録する" });
+    expect(screen.queryByText("利用者を登録しました。")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("氏名（仮名）"), { target: { value: "さとう" } });
+    fireEvent.click(screen.getByRole("button", { name: "登録する" }));
+    expect(await screen.findByText("利用者を登録しました。")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    expect(screen.queryByText("利用者を登録しました。")).not.toBeInTheDocument();
   });
 
   const resident = { id: 1, name: "さとう", room: "201号室", careLevel: 3, notes: "むせやすい" };

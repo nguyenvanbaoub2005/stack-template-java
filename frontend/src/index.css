@@ -292,6 +292,14 @@ textarea.textarea-auto {
 .input[aria-invalid="true"] {
   border-color: var(--danger);
 }
+.success-text {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  margin: 8px 0 0;
+}
 .error-text {
   color: var(--danger);
   font-size: 13px;

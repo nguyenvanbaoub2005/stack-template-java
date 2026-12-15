@@ -84,6 +84,29 @@ describe("CareRecordsPage", () => {
 
   const residents = [{ id: 5, name: "さとう", room: "201号室" }];
 
+  it("登録に成功すると「ケア記録を登録しました。」が出る（編集のときは出ない）", async () => {
+    let items: unknown[] = [];
+    setup((path, init) => {
+      if (path.startsWith("/api/residents/all")) return json(200, residents);
+      if (init?.method === "POST") {
+        items = [record];
+        return json(201, record);
+      }
+      return json(200, list(items));
+    });
+    await screen.findByRole("button", { name: "登録する" });
+    expect(screen.queryByText("ケア記録を登録しました。")).not.toBeInTheDocument();
+    await screen.findByRole("option", { name: /さとう/ });
+    fireEvent.change(screen.getByLabelText("利用者"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("記録テキスト"), {
+      target: { value: "昼食を全量食べた" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "登録する" }));
+    expect(await screen.findByText("ケア記録を登録しました。")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "編集" }));
+    expect(screen.queryByText("ケア記録を登録しました。")).not.toBeInTheDocument();
+  });
+
   it("編集ボタンで現在の値がフォームに入り、保存すると PUT で送る", async () => {
     let current = record;
     const fetchMock = setup((path, init) => {

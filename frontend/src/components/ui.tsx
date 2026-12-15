@@ -86,6 +86,16 @@ export function ErrorText({ children }: { children?: ReactNode }) {
   return <p className="error-text">{children}</p>;
 }
 
+// 登録などが成功したときの知らせ（緑）。何も渡さなければ何も出さない
+export function SuccessText({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p className="success-text" role="status">
+      {children}
+    </p>
+  );
+}
+
 // ラベル・入力欄・説明・エラーをまとめる。入力欄は children に渡す（入力欄の id は htmlFor と合わせる）
 export function Field({
   label,
