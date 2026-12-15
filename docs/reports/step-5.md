@@ -2,35 +2,42 @@
 
 ## やったこと
 
-`docs/tasks.md` の残りのタスク（タスク3〜6）を、1つずつブランチを作って PR で作った。発表で見せる操作（登録 → ケア記録 → AI で申し送りを作る → 直して保存 → 履歴で見る）に必要なものを先にするため、順番は **3 → 6 → 5 → 4** にした（`docs/tasks.md` の番号は変えていない）。すべて PR でマージし、main に直接コミットしていない。新しい依存関係とマイグレーションの追加はなし。
+`docs/tasks.md` の残りのタスク（タスク3〜6）を、1つずつブランチを作って PR で作った。発表で見せる操作（登録 → ケア記録 → AI で申し送りを作る → 直して保存 → 履歴で見る）に必要なものを先にするため、順番は **3 → 6 → 5 → 4** にした（`docs/tasks.md` の番号は変えていない）。すべて PR でマージし、main に直接コミットしていない。
 
-| タスク | PR | 作ったもの |
-| ------ | -- | ---------- |
-| 3. 申し送り履歴・詳細 | [#9](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/9) | `GET /api/handovers`（対象日の新しい順、1ページ20件）、`GET /api/handovers/{id}`（無ければ404）。画面 `/handovers`・`/handovers/{id}`。他の職員が作ったものも見られる |
-| 6. 申し送りの編集・削除 | [#12](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/12) | `PUT /api/handovers/{id}`（`body` と `updated_at` だけ変える。`missing_items` は変えない）、`DELETE /api/handovers/{id}`。詳細画面に編集・削除（確認つき） |
-| 5. ケア記録の編集・削除 | [#13](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/13) | `PUT`・`DELETE /api/care-records/{id}`。ケア記録画面の各行に編集・削除。編集・削除のあとの申し送り作成に変更が反映されることを統合テストで確認 |
-| 4. 利用者の編集・削除 | [#14](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/14) | `PUT`・`DELETE /api/residents/{id}`。利用者一覧の各行に編集・削除（ケア記録も消える旨を表示）。ケア記録は `ON DELETE CASCADE` で消え、保存済みの申し送りは残ることを統合テストで確認 |
+そのあとで、外国籍の職員も使えるように、表示言語の切り替えと自動翻訳（追加機能）を作り、その中で見つけた不具合を直した。保存されるのは常に日本語の原文で、翻訳は参考として表示する（原文が正式な記録）。タスク3〜6では、新しい依存関係とマイグレーションの追加はなし。追加機能（#22）で、翻訳を覚えるマイグレーション `V5`（`translation_cache` 表）を1つ追加した。
 
-そのほか、タスク以外の PR も出した。
+### 作った PR の一覧（番号順）
 
-| PR | 内容 |
-| -- | ---- |
-| [#10](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/10) | E2E テストの修正（下の「詰まったこと」を参照） |
-| [#11](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/11) | PR の書き方の規約（タスクの PR は日本語、それ以外は英語）を `AGENTS.md`・`task-cycle.mdc` に追加 |
-| [#15](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/15) | `README.md` を、完成したアプリの内容に直した |
+| PR | 区分 | 内容 |
+| -- | ---- | ---- |
+| [#9](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/9) | タスク3 | 申し送りの履歴（一覧）と詳細。他の職員が作ったものも見られる。存在しない id は「見つかりません」 |
+| [#10](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/10) | 修正 | E2E テストの修正。テスト用データベースに溜まったデータで、登録したものが1ページ目に出なかった問題を直した |
+| [#11](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/11) | 規約 | PR の書き方の規約を追加した（のちに #21 で直した） |
+| [#12](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/12) | タスク6 | 申し送りの本文の編集と削除（抜け漏れの指摘は変えない） |
+| [#13](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/13) | タスク5 | ケア記録の編集と削除。編集・削除のあとの申し送り作成に、変更が反映される |
+| [#14](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/14) | タスク4 | 利用者の編集と削除。ケア記録は一緒に消え、保存済みの申し送りは残る |
+| [#15](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/15) | ドキュメント | `README.md` を、完成したアプリの内容に直した |
+| [#16](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/16) | ドキュメント | このレポートの最初の版 |
+| [#17](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/17) | 追加機能 | 表示言語の切り替え（日本語・English・Tiếng Việt）。画面の文字を辞書にした |
+| [#18](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/18) | 追加機能 | 申し送りを英語・ベトナム語に翻訳して、同じ場所の文字を入れ替えて見せる（何も保存しない） |
+| [#19](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/19) | 修正 | ベトナム語の声調記号がずれて表示される問題を、フォントの変更で直した |
+| [#20](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/20) | 修正 | 英語・ベトナム語で書いたケア記録からでも、申し送りが日本語で正しく作れるようにプロンプトを直した（本物の OpenAI で確認） |
+| [#21](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/21) | 規約 | PR の本文は日本語、コメントは日本語、タイトルはタスクが日本語・それ以外は英語、に規約を直した |
+| [#22](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/22) | 追加機能 | 言語を変えると、すべての画面を自動で翻訳する。翻訳は `translation_cache` 表とブラウザに覚えて速くした |
+| [#23](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/23) | ドキュメント | このレポートに、多言語表示の内容を書き足した |
+| [#24](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/24) | 追加機能 | ログイン画面の背景の写真、ホームの紹介と使い方、ブラウザのタブの題名 |
+| [#25](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/25) | ドキュメント | このレポートに、かかった時間を書いた |
 
-### 追加で作ったもの（外国籍の職員が使えるようにする多言語表示）
+区分：**タスク**＝`docs/tasks.md` のタスク／**追加機能**＝タスク以外に作った機能／**修正**＝不具合の修正／**規約**・**ドキュメント**＝ルールとドキュメントの変更。
 
-タスク3〜6のあとに、外国籍の職員も使えるように、表示言語を日本語・English・Tiếng Việt から選べるようにした。主な PR は次のとおり。保存されるのは常に日本語の原文で、翻訳は参考として表示する（原文が正式な記録）。
+### 区分ごとの件数
 
-| PR | 内容 |
-| -- | ---- |
-| [#17](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/17) | 表示言語の切り替え。画面の文字・ボタン・エラーメッセージを辞書にした（新しい依存関係なし） |
-| [#18](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/18) | 申し送りを英語・ベトナム語に翻訳して、同じ場所の文字を入れ替えて見せる（何も保存しない） |
-| [#19](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/19) | ベトナム語の声調記号がずれて表示される問題を、フォントの変更で直した |
-| [#20](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/20) | 英語・ベトナム語で書いたケア記録からでも、申し送りが日本語で正しく作れるようにプロンプトを直した（本物の OpenAI で試して確認） |
-| [#21](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/21) | PR の本文は日本語、コメントは日本語、というように、規約を直した |
-| [#22](https://github.com/nguyenvanbaoub2005/stack-template-java/pull/22) | 言語を変えると、すべての画面（利用者・ケア記録・履歴・詳細・作成）を自動で翻訳する。翻訳はサーバー（`translation_cache` 表）とブラウザに覚えて、速くした |
+| 区分 | PR |
+| ---- | -- |
+| タスク（3〜6） | #9、#12、#13、#14 |
+| 追加機能 | #17、#18、#22、#24 |
+| 修正 | #10、#19、#20 |
+| 規約・ドキュメント | #11、#15、#16、#21、#23、#25 |
 
 ## 完了の定義の確認
 
@@ -80,7 +87,7 @@
 
 | 手順 | 時間 |
 | ---- | ---- |
-| 残りのタスクの順番を決める | 3h |
-| タスクを1つずつ作る（確認・マージ） | （30m） |
-| レポートを書く | （1h） |
-| 合計 | （4h30m） |
+| 残りのタスクの順番を決める | 30m |
+| タスクを1つずつ作る（確認・マージ、追加機能と修正を含む） | 4h30m |
+| レポートを書く | 1h |
+| 合計 | 6h |
