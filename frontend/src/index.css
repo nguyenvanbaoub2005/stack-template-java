@@ -487,6 +487,16 @@ textarea.textarea-auto {
   white-space: pre-wrap;
 }
 
+.handover-preview {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .handover-text {
   margin: 0;
   white-space: pre-wrap;

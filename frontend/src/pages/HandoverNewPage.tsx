@@ -8,6 +8,7 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import FormattedHandover from "../components/FormattedHandover";
 import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
@@ -131,6 +132,8 @@ export default function HandoverNewPage() {
               />
             </Field>
             <TranslationStatus />
+            <p className="muted">{t("handoverNew.preview")}</p>
+            <FormattedHandover text={shownBody} label={t("handoverNew.preview")} />
           </Card>
           <Card title={t("handoverNew.missingCard")}>
             {draft.missingItems.length === 0 ? (
