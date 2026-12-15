@@ -12,7 +12,7 @@ import Pager from "../components/Pager";
 import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
-import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import { AutoGrowTextarea, Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 
 export default function ResidentsPage() {
   const { t } = useI18n();
@@ -148,9 +148,8 @@ export default function ResidentsPage() {
             hint={t("common.japaneseHint")}
             error={errors.notes}
           >
-            <textarea
+            <AutoGrowTextarea
               id="notes"
-              className="input"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               aria-invalid={!!errors.notes}

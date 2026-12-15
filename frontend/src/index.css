@@ -284,6 +284,11 @@ textarea.input {
   resize: vertical;
   line-height: 1.7;
 }
+textarea.textarea-auto {
+  min-height: 96px;
+  max-height: 320px;
+  overflow-y: auto;
+}
 .input[aria-invalid="true"] {
   border-color: var(--danger);
 }

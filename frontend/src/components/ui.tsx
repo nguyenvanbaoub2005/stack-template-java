@@ -1,5 +1,6 @@
 // 画面の共通の部品。画面はこの部品と index.css のクラスだけで作る（規約の「Screens and their look」）
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { ButtonHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { Link } from "react-router";
 import { useI18n } from "../i18n";
 
@@ -112,5 +113,23 @@ export function Field({
       {hint && <div className="field-hint">{hint}</div>}
       <ErrorText>{error}</ErrorText>
     </div>
+  );
+}
+
+// 文字が増えると高さが伸びるテキストエリア。上限の高さ（index.css の .textarea-auto の max-height）を超えたら、中でスクロールする
+export function AutoGrowTextarea({
+  className = "",
+  value,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + (el.offsetHeight - el.clientHeight)}px`;
+  }, [value]);
+  return (
+    <textarea ref={ref} className={`input textarea-auto ${className}`} value={value} {...rest} />
   );
 }
