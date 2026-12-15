@@ -63,9 +63,6 @@ describe("HandoverNewPage", () => {
     resolve(json(200, draft));
     expect(await screen.findByDisplayValue("AIの申し送り文")).toBeInTheDocument();
     expect(screen.getByText("佐藤 花子さん：睡眠、服薬の記録がありません。")).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "確認用の表示（見出しを太字にしています）" }),
-    ).toHaveTextContent("AIの申し送り文");
     expect(screen.getByRole("button", { name: "申し送りを作る" })).toBeEnabled();
   });
 

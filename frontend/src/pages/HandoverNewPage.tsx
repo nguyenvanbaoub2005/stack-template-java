@@ -8,7 +8,7 @@ import {
   type Shift,
 } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
-import FormattedHandover from "../components/FormattedHandover";
+import BoldHeadingTextarea from "../components/BoldHeadingTextarea";
 import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
@@ -122,9 +122,9 @@ export default function HandoverNewPage() {
         <>
           <Card title={t("handoverNew.bodyCard")}>
             <Field label={t("handoverNew.body")} htmlFor="handoverBody" error={errors.body}>
-              <textarea
+              <BoldHeadingTextarea
                 id="handoverBody"
-                className="input textarea handover-body"
+                className="textarea handover-body"
                 value={shownBody}
                 readOnly={showingTranslation}
                 onChange={(e) => setBody(e.target.value)}
@@ -132,8 +132,6 @@ export default function HandoverNewPage() {
               />
             </Field>
             <TranslationStatus />
-            <p className="muted">{t("handoverNew.preview")}</p>
-            <FormattedHandover text={shownBody} label={t("handoverNew.preview")} />
           </Card>
           <Card title={t("handoverNew.missingCard")}>
             {draft.missingItems.length === 0 ? (
