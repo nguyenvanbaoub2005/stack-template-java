@@ -12,7 +12,15 @@ import Pager from "../components/Pager";
 import TranslationStatus from "../components/TranslationStatus";
 import { useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
-import { AutoGrowTextarea, Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import {
+  AutoGrowTextarea,
+  Button,
+  Card,
+  ErrorText,
+  Field,
+  PageHeader,
+  SuccessText,
+} from "../components/ui";
 
 export default function ResidentsPage() {
   const { t } = useI18n();
@@ -24,6 +32,7 @@ export default function ResidentsPage() {
   const [careLevel, setCareLevel] = useState("");
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -54,6 +63,7 @@ export default function ResidentsPage() {
   }
 
   function startEdit(r: Resident) {
+    setCreated(false);
     setEditingId(r.id);
     setName(r.name);
     setRoom(r.room ?? "");
@@ -67,6 +77,7 @@ export default function ResidentsPage() {
     event.preventDefault();
     setBusy(true);
     setErrors({});
+    setCreated(false);
     try {
       const input = {
         name,
@@ -80,8 +91,10 @@ export default function ResidentsPage() {
         setErrors(result.errors);
         return;
       }
+      const wasNew = editingId === null;
       resetForm();
       await load(page);
+      setCreated(wasNew);
     } catch {
       setErrors({ form: t("common.saveFailed") });
     } finally {
@@ -156,6 +169,7 @@ export default function ResidentsPage() {
             />
           </Field>
           <ErrorText>{errors.form ?? errors.body}</ErrorText>
+          {created && <SuccessText>{t("residents.created")}</SuccessText>}
           <div className="form-actions">
             <Button type="submit" disabled={busy}>
               {editingId !== null ? t("common.saveDo") : t("common.register")}

@@ -16,7 +16,15 @@ import Pager from "../components/Pager";
 import TranslationStatus from "../components/TranslationStatus";
 import { translate, useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
-import { AutoGrowTextarea, Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import {
+  AutoGrowTextarea,
+  Button,
+  Card,
+  ErrorText,
+  Field,
+  PageHeader,
+  SuccessText,
+} from "../components/ui";
 import { formatDateTime, isoToJapanInput, japanInputToIso, nowInJapanInput } from "../format";
 
 export default function CareRecordsPage() {
@@ -27,6 +35,7 @@ export default function CareRecordsPage() {
   const [shift, setShift] = useState<Shift>("DAY");
   const [content, setContent] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -66,6 +75,7 @@ export default function CareRecordsPage() {
   }, []);
 
   function startEdit(r: CareRecord) {
+    setCreated(false);
     setEditingId(r.id);
     setResidentId(String(r.residentId));
     setRecordedAt(isoToJapanInput(r.recordedAt));
@@ -88,6 +98,7 @@ export default function CareRecordsPage() {
     event.preventDefault();
     setBusy(true);
     setErrors({});
+    setCreated(false);
     try {
       const input = {
         residentId: residentId ? Number(residentId) : null,
@@ -111,6 +122,7 @@ export default function CareRecordsPage() {
         return;
       }
       setContent("");
+      setCreated(true);
       setApplied({ date: "", shift: "" });
       setFilterDate("");
       setFilterShift("");
@@ -192,6 +204,7 @@ export default function CareRecordsPage() {
             />
           </Field>
           <ErrorText>{errors.form ?? errors.body}</ErrorText>
+          {created && <SuccessText>{t("records.created")}</SuccessText>}
           <div className="form-actions">
             <Button type="submit" disabled={busy}>
               {editingId !== null ? t("common.saveDo") : t("common.register")}
