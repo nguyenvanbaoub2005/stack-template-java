@@ -141,7 +141,13 @@ export default function ResidentsPage() {
               ))}
             </select>
           </Field>
-          <Field label={t("residents.notes")} htmlFor="notes" optional error={errors.notes}>
+          <Field
+            label={t("residents.notes")}
+            htmlFor="notes"
+            optional
+            hint={t("common.japaneseHint")}
+            error={errors.notes}
+          >
             <textarea
               id="notes"
               className="input"

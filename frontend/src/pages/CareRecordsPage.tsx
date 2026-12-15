@@ -178,7 +178,12 @@ export default function CareRecordsPage() {
               ))}
             </select>
           </Field>
-          <Field label={t("records.content")} htmlFor="content" error={errors.content}>
+          <Field
+            label={t("records.content")}
+            htmlFor="content"
+            hint={t("common.japaneseHint")}
+            error={errors.content}
+          >
             <textarea
               id="content"
               className="input"
