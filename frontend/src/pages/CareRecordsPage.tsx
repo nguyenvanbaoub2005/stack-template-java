@@ -16,7 +16,7 @@ import Pager from "../components/Pager";
 import TranslationStatus from "../components/TranslationStatus";
 import { translate, useI18n } from "../i18n";
 import { useTranslated } from "../useTranslated";
-import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
+import { AutoGrowTextarea, Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDateTime, isoToJapanInput, japanInputToIso, nowInJapanInput } from "../format";
 
 export default function CareRecordsPage() {
@@ -184,9 +184,8 @@ export default function CareRecordsPage() {
             hint={t("common.japaneseHint")}
             error={errors.content}
           >
-            <textarea
+            <AutoGrowTextarea
               id="content"
-              className="input"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               aria-invalid={!!errors.content}
