@@ -63,4 +63,25 @@ class TranslationIntegrationTest {
         .andExpect(jsonPath("$.texts[0]").value("Thử bảng nhớ"));
     verify(ai, times(2)).translateTexts(any(), any());
   }
+
+  @Test
+  @WithMockUser(username = "translate-it@example.com")
+  void インドネシア語とマレー語の翻訳も表に覚えられる() throws Exception {
+    String text = "言語追加のテスト" + UUID.randomUUID();
+    when(ai.translateTexts(List.of(text), "id")).thenReturn(List.of("Tes id"));
+    when(ai.translateTexts(List.of(text), "ms")).thenReturn(List.of("Ujian ms"));
+
+    for (String lang : List.of("id", "ms", "id", "ms")) {
+      mockMvc
+          .perform(
+              post("/api/translate/texts")
+                  .with(csrf())
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content("{\"texts\":[\"" + text + "\"],\"lang\":\"" + lang + "\"}"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.texts[0]").value("id".equals(lang) ? "Tes id" : "Ujian ms"));
+    }
+    // 2回目は表から返すので、AI は言語ごとに1回だけ
+    verify(ai, times(2)).translateTexts(any(), any());
+  }
 }

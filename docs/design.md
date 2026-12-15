@@ -75,7 +75,7 @@ Relations: handovers.created_by → users.id（多対1）。handovers は reside
 | 列 | 型 | 必須 | 補足 |
 | --- | --- | --- | --- |
 | id | integer (auto) | はい | 主キー |
-| lang | text | はい | 翻訳先の言語。`en` / `vi` |
+| lang | text | はい | 翻訳先の言語。`en` / `vi` / `id` / `ms` |
 | source_hash | text | はい | 元の文の SHA-256（16進数）。`lang` との組み合わせで一意 |
 | translated_text | text | はい | 翻訳した文 |
 | created_at | datetime | はい | 保存日時 |
@@ -134,7 +134,7 @@ Relations: handovers.created_by → users.id（多対1）。handovers は reside
 | --- | --- | --- | --- | --- | --- |
 | POST | /api/handovers/generate | 必要 | **AI を呼ぶ API。** 選んだ日付・シフトのケア記録を利用者ごとにまとめて AI に送り、申し送り文と抜け漏れの指摘を作る。**保存はしない。** 記録が0件なら AI を呼ばず 422（「対象の記録がありません」）。AI の呼び出しに失敗したら 502（エラーメッセージ） | `{ date, shift }`（どちらも必須） | 200 `{ body, missingItems: ["佐藤 花子さん：睡眠、服薬の記録がありません。", "..."] }` |
 | POST | /api/handovers | 必要 | 職員が確認・修正した申し送りを保存する。`createdBy` はログイン中の職員 | `{ date, shift, body, missingItems }`（body 必須800文字まで、missingItems は文字列の配列） | 201 `{ id, date, shift, body, missingItems, createdByName, createdAt, updatedAt }` |
-| POST | /api/translate/texts | 必要 | **AI を呼ぶ API。** 画面に出す文（1画面分。最大100件、各1000文字まで）を、参考のために英語（`en`）かベトナム語（`vi`）にまとめて翻訳する。入力と同じ件数・同じ順番で返す。同じ文は `translation_cache` に覚えておき、2回目からは AI を呼ばない。**元のデータは変えない。** 失敗したら 502、タイムアウトは 504（固定メッセージ） | `{ texts, lang }`（lang は `en` か `vi`） | 200 `{ texts }` |
+| POST | /api/translate/texts | 必要 | **AI を呼ぶ API。** 画面に出す文（1画面分。最大100件、各1000文字まで）を、参考のために英語（`en`）・ベトナム語（`vi`）・インドネシア語（`id`）・マレー語（`ms`）のどれかにまとめて翻訳する。入力と同じ件数・同じ順番で返す。同じ文は `translation_cache` に覚えておき、2回目からは AI を呼ばない。**元のデータは変えない。** 失敗したら 502、タイムアウトは 504（固定メッセージ） | `{ texts, lang }`（lang は `en` `vi` `id` `ms` のどれか） | 200 `{ texts }` |
 | GET | /api/handovers | 必要 | 保存した申し送りの履歴（対象日の新しい順、同じ日は作成日時の新しい順、1ページ20件）。他の職員が作ったものも含む | クエリ `page` | `{ items: [{ id, date, shift, createdByName, createdAt, excerpt }], page, totalPages, totalItems }`（`excerpt` は本文の先頭100文字。改行は空白にし、長ければ「…」をつける） |
 | GET | /api/handovers/{id} | 必要 | 申し送りの詳細（本文と抜け漏れの指摘） | — | 200 `{ id, date, shift, body, missingItems, createdByName, createdAt, updatedAt }` |
 | PUT | /api/handovers/{id} | 必要 | 保存済みの申し送りの本文を編集する。`missingItems` は変更しない | `{ body }`（必須800文字まで） | 200 詳細と同じ |

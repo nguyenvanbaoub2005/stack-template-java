@@ -14,5 +14,6 @@ public record TranslateTextsRequest(
                 @NotBlank(message = "入力の形式が正しくありません。")
                 @Size(max = 1000, message = "入力の形式が正しくありません。") String>
             texts,
-    @NotNull(message = "翻訳先の言語を選んでください。") @Pattern(regexp = "en|vi", message = "翻訳先の言語を選んでください。")
+    @NotNull(message = "翻訳先の言語を選んでください。")
+        @Pattern(regexp = "en|vi|id|ms", message = "翻訳先の言語を選んでください。")
         String lang) {}

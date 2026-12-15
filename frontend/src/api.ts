@@ -208,7 +208,7 @@ export function generateHandover(date: string, shift: Shift): Promise<GenerateRe
   return postAi("/api/handovers/generate", { date, shift }, translate("handoverNew.failed"));
 }
 
-export type TranslateLang = "en" | "vi";
+export type TranslateLang = "en" | "vi" | "id" | "ms";
 
 export type TranslateTextsResult = { ok: true; value: string[] } | { ok: false; message: string };
 

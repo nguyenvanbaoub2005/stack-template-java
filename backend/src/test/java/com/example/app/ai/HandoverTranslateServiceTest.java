@@ -15,6 +15,17 @@ class HandoverTranslateServiceTest {
     assertThat(service.translateTexts(List.of("a", "b", "c"), "en"))
         .containsExactly("Mock translation 1", "Mock translation 2", "Mock translation 3");
     assertThat(service.translateTexts(List.of("a"), "vi")).containsExactly("Bản dịch mẫu 1");
+    assertThat(service.translateTexts(List.of("a"), "id")).containsExactly("Terjemahan contoh 1");
+    assertThat(service.translateTexts(List.of("a"), "ms")).containsExactly("Contoh terjemahan 1");
+  }
+
+  @Test
+  void 翻訳先の言語名はインドネシア語とマレー語を区別する() {
+    assertThat(HandoverTranslateService.languageName("en")).isEqualTo("英語");
+    assertThat(HandoverTranslateService.languageName("vi")).isEqualTo("ベトナム語");
+    assertThat(HandoverTranslateService.languageName("id")).contains("インドネシア語");
+    assertThat(HandoverTranslateService.languageName("ms")).contains("マレー語");
+    assertThat(HandoverTranslatePrompts.TEXTS_INSTRUCTIONS).contains("インドネシア語とマレー語は別の言語として訳す");
   }
 
   @Test
